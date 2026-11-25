@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using VPet_Simulator.Core;
 
 namespace VPet_Simulator.Windows.Interface
@@ -27,37 +26,35 @@ namespace VPet_Simulator.Windows.Interface
         /// 只列不为零的那几项 —— 一份饮料把"饱腹度"也列出来只是噪音
         public static string FoodToDescription(this IFood food)
         {
-            var dic = new List<Tuple<string, double, string>>()
+            var lines = new List<string>();
+            void Add(string label, double value, double exponent)
             {
-                    new Tuple<string, double, string>("经验值".Translate(), food.Exp, ValueToPlusPlus(food.Exp, 1 / 4, 5)),
-                     new Tuple<string, double, string>("饱腹度".Translate(),food.StrengthFood, ValueToPlusPlus(food.StrengthFood, 1 / 2, 5)) ,
-                     new Tuple<string, double, string>("口渴度".Translate(), food.StrengthDrink, ValueToPlusPlus(food.StrengthDrink, 1 / 2.5, 5)),
-                     new Tuple<string, double, string>("体力".Translate(),food.Strength, ValueToPlusPlus(food.Strength, 1 / 4, 5)),
-                     new Tuple<string, double, string>("心情".Translate(), food.Feeling, ValueToPlusPlus(food.Feeling, 1 / 3, 5)),
-                    new Tuple<string, double, string>("健康".Translate(),food.Health, ValueToPlusPlus(food.Health, 1, 5)) ,
-                     new Tuple<string, double, string>("好感度".Translate(),food.Likability, ValueToPlusPlus(food.Likability, 1.5, 5))
-                };
-            var dic2 = dic.Where(kv => kv.Item2 != 0)
-                         .Select(x => x.Item1 + x.Item3);
-            return string.Join("\n", dic2);
+                if (value != 0)
+                    lines.Add(label.Translate() + ValueToPlusPlus(value, exponent, 5));
+            }
+
+            Add("经验值", food.Exp, 1.0 / 4);
+            Add("饱腹度", food.StrengthFood, 1.0 / 2);
+            Add("口渴度", food.StrengthDrink, 1 / 2.5);
+            Add("体力", food.Strength, 1.0 / 4);
+            Add("心情", food.Feeling, 1.0 / 3);
+            Add("健康", food.Health, 1);
+            Add("好感度", food.Likability, 1.5);
+            return string.Join("\n", lines);
         }
 
         /// <summary>
         /// 把值变成++
         /// </summary>
         /// <param name="value">值</param>
-        /// <param name="magnification">倍率</param>
+        /// <param name="magnification">指数</param>
         /// <returns></returns>
         public static string ValueToPlusPlus(double value, double magnification, int max = 10)
         {
             int v = (int)Math.Abs(value);
-            v = (int)(Math.Pow(v, magnification));
+            v = (int)(magnification == 1.0 / 3 ? Math.Cbrt(v) : Math.Pow(v, magnification));
             v = Math.Min(Math.Max(v, 0), max);
-            if (value < 0)
-                return new string('-', v);
-
-            else
-                return new string('+', v);
+            return new string(value < 0 ? '-' : '+', v);
         }
 
         /// <summary>
