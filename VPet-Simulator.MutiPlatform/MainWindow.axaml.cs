@@ -432,7 +432,7 @@ public partial class MainWindow : Window
             RegisterDefaultActions("Toy", [(imw,Item) =>
               {//玩具: 默认播放玩耍动画
                    var graph = imw.Core.Graph!.FindGraph(Item.Data, AnimatType.A_Start, imw.GameSavesData.GameSave.Mode);
-                   imw.ActivityLogs.Add(new ActivityLog("al_take_item", Item.TranslateName));
+                   imw.ActivityLogs.Add(new ActivityLog("take_item", Item.TranslateName));
                   if (graph == null)
                       {
                          graph = imw.Core.Graph!.FindGraph(Item.Data, AnimatType.Single, imw.GameSavesData.GameSave.Mode);
@@ -627,6 +627,8 @@ public partial class MainWindow : Window
         ShowLoading("尝试加载动画和生成缓存\n该步骤可能会耗时比较长\n请耐心等待".Translate());
         var started = DateTime.Now;
         Core.Graph = await Task.Run(() => petloader.Graph(Set.Resolution));
+        if (!Core.Graph.GraphsName.ContainsKey(GraphType.Default) && Set["gameconfig"].Remove("petgraph"))
+            Set.Save();
         Log($"动画扫描完成, 耗时={(DateTime.Now - started).TotalSeconds:0.0}秒 个数={petloader.GraphCount}");
         Core.Graph.GraphFailed += Graph_GraphFailed;
         Main = new Main(Core) { UseSystemWindowDrag = !MWController.CanPositionWindow };
