@@ -1024,6 +1024,7 @@ public partial class MainWindow
             int lv = 0;
             int workcount = 0;
             int sleepcount = 0;
+            int travelcount = 0;
             int musiccount = 0;
             int allcount = App.MainWindows.Count * 2 / 3;
             foreach (var item in App.MainWindows)
@@ -1044,6 +1045,9 @@ public partial class MainWindow
                         break;
                     case Main.WorkingState.Sleep:
                         sleepcount++;
+                        break;
+                    case Main.WorkingState.Travel:
+                        travelcount++;
                         break;
                     case Main.WorkingState.Nomal:
                         if (item.Main.DisplayType.Name == "music")
@@ -1067,6 +1071,10 @@ public partial class MainWindow
             else if (sleepcount > allcount)
             {
                 SteamFriends.SetRichPresence("steam_display", "#Status_MUTI_Sleep");
+            }
+            else if (travelcount > allcount)
+            {
+                SteamFriends.SetRichPresence("steam_display", "#Status_MUTI_Travel");
             }
             else if (musiccount > allcount)
             {
@@ -1103,6 +1111,18 @@ public partial class MainWindow
                         break;
                     case Main.WorkingState.Sleep:
                         SteamFriends.SetRichPresence("steam_display", "#Status_Sleep");
+                        break;
+                    case Main.WorkingState.Travel:
+                        if (!string.IsNullOrWhiteSpace(obj.TravelName) && !string.IsNullOrWhiteSpace(obj.TravelItem))
+                        {
+                            SteamFriends.SetRichPresence("travel", obj.TravelName);
+                            SteamFriends.SetRichPresence("travelitem", obj.TravelItem);
+                            SteamFriends.SetRichPresence("steam_display", "#Status_Travel_Place");
+                        }
+                        else
+                        {
+                            SteamFriends.SetRichPresence("steam_display", "#Status_Travel");
+                        }
                         break;
                     default:
                         if (obj.DisplayType.Name == "music")

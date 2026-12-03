@@ -28,7 +28,6 @@ using VPet_Simulator.Core.MutiPlatform.Display.Shell;
 using VPet_Simulator.Unified.Interface;
 using VPet_Simulator.Unified.Services;
 using VPet_Simulator.Windows.Interface;
-using Item = Steamworks.Ugc.Item;
 
 namespace VPet_Simulator.MutiPlatform
 {
@@ -1170,26 +1169,10 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
 
                 ButtonPublish.Text = "正在上传".Translate();
                 ProgressBarUpload.Value = 0;
-                var item = await Item.GetAsync(mods.ItemID);
-                Editor result;
-                if (item == null || createdPrivateDraft)
-                {
-                    result = new Editor(new Steamworks.Data.PublishedFileId() { Value = mods.ItemID })
-                        .WithTitle(mods.Name)
-                        .WithDescription(mods.Intro)
-                        .WithPublicVisibility()
-                        .WithPreviewFile(Path.Combine(mods.Path.FullName, "icon.png"))
-                        .WithContent(mods.Path);
-                }
-                else
-                {
-                    result = new Editor(new Steamworks.Data.PublishedFileId() { Value = mods.ItemID })
-                        .WithTitle(item.Value.Title)
-                        .WithDescription(item.Value.Description)
-                        .WithPublicVisibility()
-                        .WithPreviewFile(Path.Combine(mods.Path.FullName, "icon.png"))
-                        .WithContent(mods.Path);
-                }
+                var result = new Editor(mods.ItemID)
+                    .WithPublicVisibility()
+                    .WithPreviewFile(Path.Combine(mods.Path.FullName, "icon.png"))
+                    .WithContent(mods.Path);
 
                 foreach (string tag in mods.Tag)
                     result = result.WithTag(tag);

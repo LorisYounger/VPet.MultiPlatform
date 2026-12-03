@@ -50,6 +50,14 @@ public partial class Main
     /// </summary>
     public Action DisplayNomal { get; set; }
     public Action? DisplayTravel { get; set; }
+    /// <summary>
+    /// 当前旅行地点名称（供 Steam Rich Presence 展示）
+    /// </summary>
+    public string? TravelName { get; set; }
+    /// <summary>
+    /// 当前旅行道具名称（供 Steam Rich Presence 展示）
+    /// </summary>
+    public string? TravelItem { get; set; }
 
     /// <summary>
     /// 尝试触发移动
