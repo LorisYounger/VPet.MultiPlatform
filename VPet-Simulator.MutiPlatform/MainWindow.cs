@@ -1143,7 +1143,15 @@ public partial class MainWindow
                                     SteamFriends.SetRichPresence("idel", "闲逛".Translate());
                                     break;
                             }
-                            SteamFriends.SetRichPresence("steam_display", "#Status_IDLE");
+                            if (!string.IsNullOrWhiteSpace(obj.RoomName))
+                            {
+                                SteamFriends.SetRichPresence("roomname", obj.RoomName);
+                                SteamFriends.SetRichPresence("steam_display", "#Status_Room_IDLE");
+                            }
+                            else
+                            {
+                                SteamFriends.SetRichPresence("steam_display", "#Status_IDLE");
+                            }
                         }
                         break;
                 }
