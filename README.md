@@ -1,11 +1,12 @@
 # VPet.MultiPlatform
 
-VPet 的 Avalonia 桌面宿主和 [Unified 插件契约](VPet-Simulator.Unified/README.md)。WPF 本体和官方 MOD 由 [VPet 主库](https://github.com/LorisYounger/VPet) 维护。
+VPet 的 Avalonia 桌面宿主、[Unified 插件契约](VPet-Simulator.Unified/README.md)和跨平台设置与存档工具 `VPet.Solution.MultiPlatform`。WPF 本体和官方 MOD 由 [VPet 主库](https://github.com/LorisYounger/VPet) 维护。
 
 | 源码基线 | 提交 |
 | --- | --- |
 | 构建所用的 VPet 主库基线 | [VPet 子模块](VPet)指向的提交 |
 | 跨平台初始源码 | `24429d71f81b8433e5136c4de4d368ef08dde928` |
+| `VPet.Solution.MultiPlatform` 移植基线 | `97ef3447927b29629198c4039b2490038b32c739` |
 
 ## 构建和运行
 
@@ -18,7 +19,7 @@ dotnet build
 dotnet run --no-build --project VPet-Simulator.MutiPlatform
 ```
 
-首次构建会从 GitHub 拉取固定版本的 VPet 子模块。宿主编译其中的共享源码，并将官方桌宠资源复制到构建和发布目录的 `mod/0000_core`（约 1 GB）。也可以用 `git clone --recurse-submodules` 在克隆时下载。以后用 `git pull --recurse-submodules` 同步两个仓库。
+首次构建会从 GitHub 拉取固定版本的 VPet 子模块。宿主编译其中的共享源码，并将官方桌宠资源复制到构建和发布目录的 `mod/0000_core`（约 1 GB）。也可以用 `git clone --recurse-submodules` 在克隆时下载。以后用 `git pull --recurse-submodules` 同步两个仓库。`VPet.MultiPlatform.slnx` 包含 `VPet.Solution.MultiPlatform.Desktop`；`VPet.Solution.MultiPlatform.Android` 和 `VPet.Solution.MultiPlatform.Web` 需在安装对应工作负载后单独构建。
 
 同时开发主库时，可将本仓库克隆到主库根目录下，或传入 `-p:VPetRoot="主库绝对路径"`。这两种布局直接使用本地主库源码。Windows 开发时在构建后运行 `.\VPet-Simulator.MutiPlatform\mklink.bat "主库绝对路径"`，Linux/macOS 在输出目录创建指向主库 `VPet-Simulator.Windows/mod` 的 `mod` 符号链接。更多运行参数见[应用说明](VPet-Simulator.MutiPlatform/README.md)。
 
