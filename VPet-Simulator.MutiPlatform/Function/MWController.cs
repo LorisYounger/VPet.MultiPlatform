@@ -95,14 +95,22 @@ namespace VPet_Simulator.MutiPlatform
             return new Rect(r.X / scaling, r.Y / scaling, r.Width / scaling, r.Height / scaling);
         }
 
+        private (double x, double y, double width, double height) PetBoundsInWindow()
+        {
+            var pos = mw.MGrid.TranslatePoint(default, mw) ?? new Avalonia.Point(mw.MGrid.Bounds.X, mw.MGrid.Bounds.Y);
+            double w = mw.MGrid.Bounds.Width > 0 ? mw.MGrid.Bounds.Width : mw.ActualWidth;
+            double h = mw.MGrid.Bounds.Height > 0 ? mw.MGrid.Bounds.Height : mw.ActualHeight;
+            return (pos.X, pos.Y, w, h);
+        }
+
         public double GetWindowsDistanceLeft()
         {
             if (!CanPositionWindow)
                 return FarAway * ZoomRatio;
             return mw.Dispatcher.Invoke(() =>
             {
-                if (IsPrimaryScreen) return mw.Left;
-                return mw.Left - ScreenBorder.X;
+                double left = mw.Left + PetBoundsInWindow().x;
+                return IsPrimaryScreen ? left : left - ScreenBorder.X;
             });
         }
 
@@ -112,8 +120,8 @@ namespace VPet_Simulator.MutiPlatform
                 return FarAway * ZoomRatio;
             return mw.Dispatcher.Invoke(() =>
             {
-                if (IsPrimaryScreen) return mw.Top;
-                return mw.Top - ScreenBorder.Y;
+                double top = mw.Top + PetBoundsInWindow().y;
+                return IsPrimaryScreen ? top : top - ScreenBorder.Y;
             });
         }
 
@@ -123,8 +131,9 @@ namespace VPet_Simulator.MutiPlatform
                 return FarAway * ZoomRatio;
             return mw.Dispatcher.Invoke(() =>
             {
-                if (IsPrimaryScreen) return PrimaryScreen.Width - mw.Left - mw.ActualWidth;
-                return ScreenBorder.Width + ScreenBorder.X - mw.Left - mw.ActualWidth;
+                var bounds = PetBoundsInWindow();
+                double right = mw.Left + bounds.x + bounds.width;
+                return (IsPrimaryScreen ? PrimaryScreen.Width : ScreenBorder.Width + ScreenBorder.X) - right;
             });
         }
 
@@ -134,8 +143,9 @@ namespace VPet_Simulator.MutiPlatform
                 return FarAway * ZoomRatio;
             return mw.Dispatcher.Invoke(() =>
             {
-                if (IsPrimaryScreen) return PrimaryScreen.Height - mw.Top - mw.ActualHeight;
-                return ScreenBorder.Height + ScreenBorder.Y - mw.Top - mw.ActualHeight;
+                var bounds = PetBoundsInWindow();
+                double bottom = mw.Top + bounds.y + bounds.height;
+                return (IsPrimaryScreen ? PrimaryScreen.Height : ScreenBorder.Height + ScreenBorder.Y) - bottom;
             });
         }
 
@@ -246,20 +256,21 @@ namespace VPet_Simulator.MutiPlatform
                 return;
             mw.Dispatcher.Invoke(() =>
             {
+                var bounds = PetBoundsInWindow();
                 double x = 0, y = 0;
-                if (GetWindowsDistanceUp() < -0.25 * mw.ActualHeight && GetWindowsDistanceDown() < PrimaryScreen.Height)
+                if (GetWindowsDistanceUp() < -0.25 * bounds.height && GetWindowsDistanceDown() < PrimaryScreen.Height)
                 {
                     y = -GetWindowsDistanceUp() / ZoomRatio;
                 }
-                else if (GetWindowsDistanceDown() < -0.25 * mw.ActualHeight && GetWindowsDistanceUp() < PrimaryScreen.Height)
+                else if (GetWindowsDistanceDown() < -0.25 * bounds.height && GetWindowsDistanceUp() < PrimaryScreen.Height)
                 {
                     y = GetWindowsDistanceDown() / ZoomRatio;
                 }
-                if (GetWindowsDistanceLeft() < -0.25 * mw.ActualWidth && GetWindowsDistanceRight() < PrimaryScreen.Width)
+                if (GetWindowsDistanceLeft() < -0.25 * bounds.width && GetWindowsDistanceRight() < PrimaryScreen.Width)
                 {
                     x = -GetWindowsDistanceLeft() / ZoomRatio;
                 }
-                else if (GetWindowsDistanceRight() < -0.25 * mw.ActualWidth && GetWindowsDistanceLeft() < PrimaryScreen.Width)
+                else if (GetWindowsDistanceRight() < -0.25 * bounds.width && GetWindowsDistanceLeft() < PrimaryScreen.Width)
                 {
                     x = GetWindowsDistanceRight() / ZoomRatio;
                 }
@@ -268,11 +279,13 @@ namespace VPet_Simulator.MutiPlatform
             });
         }
         public bool CheckPosition() => CanPositionWindow && mw.Dispatcher.Invoke(() =>
-               GetWindowsDistanceUp() < -0.25 * mw.ActualHeight && GetWindowsDistanceDown() < PrimaryScreen.Height
-            || GetWindowsDistanceDown() < -0.25 * mw.ActualHeight && GetWindowsDistanceUp() < PrimaryScreen.Height
-            || GetWindowsDistanceLeft() < -0.25 * mw.ActualWidth && GetWindowsDistanceRight() < PrimaryScreen.Width
-            || GetWindowsDistanceRight() < -0.25 * mw.ActualWidth && GetWindowsDistanceLeft() < PrimaryScreen.Width
-        );
+        {
+            var bounds = PetBoundsInWindow();
+            return GetWindowsDistanceUp() < -0.25 * bounds.height && GetWindowsDistanceDown() < PrimaryScreen.Height
+                || GetWindowsDistanceDown() < -0.25 * bounds.height && GetWindowsDistanceUp() < PrimaryScreen.Height
+                || GetWindowsDistanceLeft() < -0.25 * bounds.width && GetWindowsDistanceRight() < PrimaryScreen.Width
+                || GetWindowsDistanceRight() < -0.25 * bounds.width && GetWindowsDistanceLeft() < PrimaryScreen.Width;
+        });
 
         public bool RePositionActive { get; set; } = true;
 

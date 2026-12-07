@@ -68,6 +68,7 @@
               </DockPanel>
               <Border Name="PART_Mask" Background="{TemplateBinding MaskBrush}" IsVisible="{TemplateBinding IsMaskVisible}" />
               <ContentPresenter Name="PART_Overlayer" Content="{TemplateBinding Overlayer}" IsVisible="{TemplateBinding IsOverlayerVisible}" />
+              <ContentPresenter Name="PART_Toast" Content="{TemplateBinding ToastContent}" IsVisible="{TemplateBinding IsToastVisible}" IsHitTestVisible="False" />
               <!-- 自己画标题栏 (WindowDecorations=None) 之后系统不再给拉边框, 这八条透明边就是 WindowX 那样的拉伸把手, 代码里接 BeginResizeDrag -->
               <Panel Name="PART_ResizeGrips" IsVisible="{TemplateBinding CanResize}">
                 <Border Name="PART_ResizeLeft" Width="5" HorizontalAlignment="Left" Margin="0,5" Background="Transparent" Cursor="SizeWestEast" />

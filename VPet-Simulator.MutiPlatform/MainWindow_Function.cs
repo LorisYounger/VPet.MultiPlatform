@@ -24,6 +24,14 @@ namespace VPet_Simulator.MutiPlatform;
 // 语音请求转发给当前窗口的语音 MOD。
 public partial class MainWindow : IMainWindow
 {
+    public Dictionary<Item, int>? SelectInventoryItems(Window owner, string? category, bool multiple, Predicate<Item>? filter = null)
+    {
+        if (winBetterBuy is { IsVisible: true })
+            winBetterBuy.TryClose();
+        var picker = new winInventory(this, category, multiple, filter);
+        return picker.ShowDialog(owner) == true ? picker.SelectedItems : null;
+    }
+
     public class PetSceneAttachment : IPetSceneAttachment
     {
         private readonly Grid host;

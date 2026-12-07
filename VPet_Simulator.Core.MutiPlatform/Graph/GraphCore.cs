@@ -30,7 +30,7 @@ public partial class GraphCore : IDisposable
     }
 
     public Dictionary<GraphInfo.GraphType, HashSet<string>> GraphsName { get; } = new();
-    public Dictionary<string, Dictionary<GraphInfo.AnimatType, List<IAvaloniaGraph>>> GraphsList { get; } = new();
+    public Dictionary<string, Dictionary<GraphInfo.AnimatType, List<IAvaloniaGraph>>> GraphsList { get; } = new(StringComparer.OrdinalIgnoreCase);
     public List<IAvaloniaGraph> GraphsALL { get; } = new();
     public Dictionary<string, Control> CommUIElements { get; } = new();
     public Dictionary<string, object> CommConfig { get; } = new();
@@ -41,7 +41,7 @@ public partial class GraphCore : IDisposable
         {
             if (!GraphsName.TryGetValue(graph.GraphInfo.Type, out var names))
             {
-                names = new HashSet<string>();
+                names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 GraphsName.Add(graph.GraphInfo.Type, names);
             }
             names.Add(graph.GraphInfo.Name);

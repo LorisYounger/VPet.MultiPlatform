@@ -213,6 +213,9 @@ namespace VPet_Simulator.MutiPlatform
                 btn_fixdata.IsVisible = false;
             }
             //CGPT
+            var sendModifier = (KeyModifiers)mw.Set["CGPT"].GetInt("sendmodifier", (int)KeyModifiers.Control);
+            cbTalkSendShortcut.SelectedItem = cbTalkSendShortcut.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(x => x.Tag is KeyModifiers m && m == sendModifier);
             if (mw.TalkAPI.Count > 0)
             {
                 foreach (var v in mw.TalkAPI)
@@ -1051,8 +1054,6 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
                 MessageBoxX.Show("模组 Core 为<虚拟桌宠模拟器>核心文件,无法停用".Translate(), "停用失败".Translate());
                 return;
             }
-            else if (ModSwitchStore.AlwaysOn.Contains(selectedModInfo.Name))
-                return;
             mw.Set.OnModRemove(selectedModInfo.Name);
             ButtonRestart.IsVisible = true;
             ShowModList();
@@ -1079,7 +1080,7 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
                 MessageBoxX.Show("请先登录Steam后才能上传文件".Translate(), "上传MOD需要Steam登录".Translate(), MessageBoxIcon.Warning);
                 return;
             }
-            if (ModSwitchStore.AlwaysOn.Contains(mods.Name))
+            if (mods.Name is "Core" || CoreMOD.OnModDefList.Contains(mods.Name))
             {
                 MessageBoxX.Show("模组 Core 为<虚拟桌宠模拟器>核心文件,无法发布\n如需发布自定义内容,请复制并更改名称".Translate(), "MOD上传失败".Translate(), MessageBoxIcon.Error);
                 return;
@@ -1117,37 +1118,42 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
 
             try
             {
-                mods.AuthorID = currentAuthorId;
-                mods.WriteFile();
-
                 if (mods.ItemID == 0)
                 {
                     // Steam 只有创建物品后才会分配 workshopId。先创建不可见草稿，
                     // 完成服务端身份/名称绑定后再公开提交实际内容。
                     ButtonPublish.Text = "正在准备上传".Translate();
-                    var draft = Editor.NewCommunityFile
-                        .WithTitle(mods.Name)
-                        .WithDescription(mods.Intro)
-                        .WithPrivateVisibility()
-                        .WithPreviewFile(Path.Combine(mods.Path.FullName, "icon.png"))
-                        .WithContent(mods.Path.FullName);
-                    foreach (string tag in mods.Tag)
-                        draft = draft.WithTag(tag);
-
-                    var draftResult = await draft.SubmitAsync(new ProgressClass(ProgressBarUpload));
-                    if (!draftResult.Success)
+                    var texts = mods.GetWorkshopTexts(SteamApps.GameLanguage);
+                    // 用带标题的语言创建草稿；其它语言只补充各自的文案。
+                    foreach (var (language, text) in texts.OrderByDescending(x => x.Value.Title != null))
                     {
-                        mods.AuthorID = originalAuthorId;
-                        mods.WriteFile();
-                        MessageBoxX.Show("{0} 准备WorkShop上传失败\n请检查网络后重试\n失败原因:{1}"
-                            .Translate(mods.Name, draftResult.Result), "MOD上传失败 {0}".Translate(draftResult.Result));
-                        return;
-                    }
+                        var draft = createdPrivateDraft ? new Editor(mods.ItemID) : Editor.NewCommunityFile.WithPrivateVisibility();
+                        draft = draft.InLanguage(language);
+                        if (text.Title != null)
+                            draft = draft.WithTitle(text.Title);
+                        if (text.Description != null)
+                            draft = draft.WithDescription(text.Description);
 
-                    mods.ItemID = draftResult.FileId.Value;
-                    mods.WriteFile();
-                    createdPrivateDraft = true;
+                        var draftResult = await draft.SubmitAsync();
+                        if (!draftResult.Success)
+                        {
+                            if (createdPrivateDraft)
+                                await DeleteWorkshopDraftAsync(mods, mods.ItemID, originalAuthorId);
+                            MessageBoxX.Show("{0} 准备WorkShop上传失败\n请检查网络后重试\n失败原因:{1}"
+                                .Translate(mods.Name, draftResult.Result), "MOD上传失败 {0}".Translate(draftResult.Result));
+                            return;
+                        }
+                        if (!createdPrivateDraft)
+                        {
+                            mods.ItemID = draftResult.FileId.Value;
+                            mods.AuthorID = currentAuthorId;
+                            createdPrivateDraft = true;
+                            mods.WriteFile();
+                        }
+                    }
                 }
+                else
+                    mods.WriteFile();
 
                 ButtonPublish.Text = "正在验证".Translate();
                 string checkKey = await mw.GenerateAuthKey();
@@ -1183,9 +1189,6 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
                 {
                     bool isNewUpload = createdPrivateDraft;
                     createdPrivateDraft = false;
-                    mods.AuthorID = currentAuthorId;
-                    mods.ItemID = r.FileId.Value;
-                    mods.WriteFile();
                     string title = isNewUpload ? "MOD上传成功".Translate() : "MOD更新成功".Translate();
                     string prompt = isNewUpload
                         ? "{0} 成功上传至WorkShop服务器\n是否跳转至创意工坊页面进行编辑详细介绍和图标?".Translate(mods.Name)
@@ -1739,22 +1742,9 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
         {
             if (!AllowChange)
                 return;
-
-            if (CalFunctionBox.IsChecked == true)
-            {
-                mw.Set.EnableFunction = true;
-                combCalFunState.IsEnabled = false;
-            }
-            else
-            {
-                mw.Set.EnableFunction = false;
-                combCalFunState.IsEnabled = true;
-                if (mw.Main.State != Main.WorkingState.Nomal)
-                {
-                    mw.Main.WorkTimer!.IsVisible = false;
-                    mw.Main.State = Main.WorkingState.Nomal;
-                }
-            }
+            bool enabled = CalFunctionBox.IsChecked == true;
+            mw.Set.SetEnableFunction(enabled);
+            combCalFunState.IsEnabled = !enabled;
         }
 
         private void SwitchMsgOut_Checked(object? sender, RoutedEventArgs e)
@@ -1940,6 +1930,12 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
                 mw.HashCheck = true;
                 MessageBoxX.Show("重置成功".Translate());
             }
+        }
+
+        private void cbTalkSendShortcut_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+        {
+            if (AllowChange && cbTalkSendShortcut.SelectedItem is ComboBoxItem { Tag: KeyModifiers modifiers })
+                mw.Set["CGPT"].SetInt("sendmodifier", (int)modifiers);
         }
 
         private void cbChatAPISelect_SelectionChanged(object? sender, SelectionChangedEventArgs e)

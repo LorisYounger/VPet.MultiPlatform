@@ -40,6 +40,10 @@ public partial class MainWindow : IMainWindow
     /// </summary>
     public uint SteamAuthorID => IsSteamUser ? SteamClient.SteamId.AccountId : 0;
     /// <summary>
+    /// 当前 Steam AppId（正式版 1920960，Demo 2293870，未连接 Steam 为 0）
+    /// </summary>
+    public uint SteamAppId => IsSteamUser ? SteamClient.AppId.Value : 0;
+    /// <summary>
     /// 低食物文本
     /// </summary>
     public List<LowText> LowFoodText { get; set; } = new List<LowText>();

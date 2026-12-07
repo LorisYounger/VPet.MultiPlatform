@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="using:VPet_Simulator.Core.MutiPlatform.Display.Shell"
         Foreground="{StaticResource PrimaryText}"
         xmlns:ll="using:VPet_Simulator.Core.MutiPlatform.Localization"
+        xmlns:core="using:VPet_Simulator.Core.MutiPlatform"
         xmlns:local="using:VPet_Simulator.MutiPlatform" xmlns:vi="using:VPet_Simulator.Windows.Interface" Title="{ll:Str 工作面板}"
         Height="{ll:Dbe WorkMenuHeight_400, DefValue=400}" Theme="{DynamicResource BaseWindowXStyle}"
         Background="{DynamicResource PrimaryLighter}" Width="{ll:Dbe WorkMenuWidth_650, DefValue=650}"
@@ -36,7 +37,7 @@
                 <TextBlock Text="{ll:Str 工作面板}" FontSize="18" Margin="5" Foreground="{DynamicResource DARKPrimary}" />
 
                 <ListBox x:Name="LsbCategory" Grid.Row="1" Margin="-12,10,-12,0" Background="Transparent"
-                        BorderThickness="0" SelectedIndex="0"
+                        BorderThickness="0"
                         SelectionChanged="LsbCategory_SelectionChanged">
                     <ListBox.ItemContainerTheme>
                         <ControlTheme TargetType="ListBoxItem" BasedOn="{StaticResource StandardListBoxItemStyle}">
@@ -68,7 +69,13 @@
                                 FontSize="14" />
                         <ComboBox x:Name="detailTypes" Grid.Row="1" Margin="0,3,0,0"
                                 Theme="{DynamicResource StandardComboBoxStyle}"
-                                SelectionChanged="detailTypes_SelectionChanged" />
+                                SelectionChanged="detailTypes_SelectionChanged">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:GraphHelper+Work">
+                                    <TextBlock Text="{Binding NameTrans}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                         <Image x:Name="WorkViewImage" RenderOptions.BitmapInterpolationMode="HighQuality" Grid.Row="2"
                                 Margin="-20,0" Stretch="Uniform" Source="avares://VPet-Simulator.MutiPlatform/Res/img/r_singlemoney_1.png" />
                         <Border Grid.Row="2" VerticalAlignment="Bottom" Background="{DynamicResource SecondaryTrans}"
@@ -171,8 +178,9 @@
                 </Grid>
                 <Grid x:Name="gdSchedule">
                     <Label HorizontalAlignment="Right" VerticalAlignment="Top" Background="{x:Null}" Content="&#xEE59;"
-                            FontFamily="{StaticResource RemixIcon}"
-                            Foreground="{DynamicResource PrimaryDarker}" FontSize="18" ToolTip.Tip="{ll:Str 'i_schedulenote'}" />
+                            FontFamily="{StaticResource RemixIcon}" Cursor="Hand"
+                            Foreground="{DynamicResource PrimaryDarker}" FontSize="18" ToolTip.Tip="{ll:Str 'i_schedulenote'}"
+                            PointerPressed="Label_MouseDown" />
                     <!-- 跨平台: pu:TabControlHelper.Items* 换成 ItemContainerTheme (StandardTabItemStyle) -->
                     <TabControl Background="Transparent" BorderThickness="0" Foreground="{DynamicResource PrimaryText}"
                             SelectedIndex="0">

@@ -84,7 +84,8 @@ public partial class MessageBar : UserControl, IDisposable, IMassageBar
             }
             ShowTimer.Stop();
             EndTimer.Start();
-            if ((m.DisplayType.Name == graphName || m.DisplayType.Type == GraphInfo.GraphType.Say) && m.DisplayType.Animat != GraphInfo.AnimatType.C_End)
+            if ((string.Equals(m.DisplayType?.Name, graphName, StringComparison.OrdinalIgnoreCase) || m.DisplayType?.Type == GraphInfo.GraphType.Say)
+                && m.DisplayType?.Animat != GraphInfo.AnimatType.C_End)
                 m.DisplayCEndtoNomal(m.DisplayType.Name);
         }
     }
@@ -255,7 +256,8 @@ public partial class MessageBar : UserControl, IDisposable, IMassageBar
 
             timeleft = Function.ComCheck(fullText) * 5 + 10;
             EndTimer.Start();
-            if ((m.DisplayType.Name == graphName || m.DisplayType.Type == GraphInfo.GraphType.Say) && m.DisplayType.Animat != GraphInfo.AnimatType.C_End)
+            if ((string.Equals(m.DisplayType?.Name, graphName, StringComparison.OrdinalIgnoreCase) || m.DisplayType?.Type == GraphInfo.GraphType.Say)
+                && m.DisplayType?.Animat != GraphInfo.AnimatType.C_End)
                 m.DisplayCEndtoNomal(m.DisplayType.Name);
 
         });
@@ -289,7 +291,8 @@ public partial class MessageBar : UserControl, IDisposable, IMassageBar
             this.IsVisible = false;
             MessageBoxContent.Children.Clear();
         });
-        if ((m.DisplayType.Name == graphName || m.DisplayType.Type == GraphInfo.GraphType.Say) && m.DisplayType.Animat != GraphInfo.AnimatType.C_End)
+        if ((string.Equals(m.DisplayType?.Name, graphName, StringComparison.OrdinalIgnoreCase) || m.DisplayType?.Type == GraphInfo.GraphType.Say)
+            && m.DisplayType?.Animat != GraphInfo.AnimatType.C_End)
             m.DisplayCEndtoNomal(m.DisplayType.Name);
         EndAction?.Invoke();
     }

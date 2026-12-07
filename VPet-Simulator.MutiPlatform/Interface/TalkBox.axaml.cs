@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using LinePutScript.Localization;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,6 +29,8 @@ namespace VPet_Simulator.Windows.Interface
             //跨平台: Avalonia 没有 PreviewKeyDown, 用隧道路由挂
             tbTalk.AddHandler(KeyDownEvent, tbTalk_KeyDown, RoutingStrategies.Tunnel);
             MW = mw;
+            UpdateSendToolTip();
+            btnSend.PointerEntered += (_, _) => UpdateSendToolTip();
         }
         /// <summary>
         /// 根据内容进行回应 (异步)
@@ -116,13 +119,28 @@ namespace VPet_Simulator.Windows.Interface
         /// </summary>
         public abstract void Setting();
 
+        private KeyModifiers SendModifiers =>
+            (KeyModifiers)MW.Set["CGPT"].GetInt("sendmodifier", (int)KeyModifiers.Control);
+
+        private void UpdateSendToolTip()
+        {
+            ToolTip.SetTip(btnSend, SendModifiers switch
+            {
+                KeyModifiers.None => "按 Enter 发送".Translate(),
+                KeyModifiers.Shift => "按 Shift+Enter 发送".Translate(),
+                _ => "按 Ctrl+Enter 发送".Translate()
+            });
+        }
+
         private void tbTalk_KeyDown(object? sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            if (e.Key == Key.Enter && e.KeyModifiers == SendModifiers)
             {
-                Send_Click(sender, e);
                 e.Handled = true;
-                MW.Main.ToolBar!.Hide();
+                if (string.IsNullOrEmpty(tbTalk.Text))
+                    MW.Main.ToolBar?.Hide();
+                else
+                    Send_Click(sender, e);
                 return;
             }
             if ((tbTalk.Text?.Length ?? 0) > 0)

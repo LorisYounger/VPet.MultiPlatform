@@ -83,9 +83,10 @@ public static class PurchaseRules
     /// <param name="price">价格</param>
     /// <param name="exp">经验值</param>
     /// <param name="money">当前金钱</param>
-    /// <remarks>价格或经验达到赊账上限时，余额必须高于标价。</remarks>
-    public static bool CanAfford(double price, double exp, double money)
-        => !((price >= CreditLimit || exp >= CreditLimit) && price >= money);
+    /// <param name="allowCredit">是否允许赊账</param>
+    /// <remarks>不允许赊账，或价格/经验达到赊账上限时，余额不得低于标价。</remarks>
+    public static bool CanAfford(double price, double exp, double money, bool allowCredit = true)
+        => !((!allowCredit || price >= CreditLimit || exp >= CreditLimit) && price > money);
 
     /// <summary>
     /// 自动购买的物品类别

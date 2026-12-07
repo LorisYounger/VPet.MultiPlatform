@@ -71,12 +71,7 @@ public partial class MPFriends : Window, IMPFriend
     public ILine OnMod { get; set; } = null!;
 
     public string SetPetGraph { get; set; } = string.Empty;
-    public bool IsOnMod(string ModName)
-    {
-        if (ModSwitchStore.AlwaysOn.Contains(ModName))
-            return true;
-        return OnMod.Find(ModName.ToLowerInvariant()) != null;
-    }
+    public bool IsOnMod(string ModName) => ModName == "Core" || OnMod.Contains(ModName.ToLowerInvariant());
     public bool NOTouch { get; set; } = false;
     public new string Name => friend.Name;
 

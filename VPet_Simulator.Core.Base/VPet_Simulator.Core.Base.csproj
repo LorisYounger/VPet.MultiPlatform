@@ -24,7 +24,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="LinePutScript" Version="1.11.9" />
+		<PackageReference Include="LinePutScript" Version="1.11.10" />
 	</ItemGroup>
 
 	<Target Name="InitializeVPetSubmodule" BeforeTargets="PrepareForBuild"

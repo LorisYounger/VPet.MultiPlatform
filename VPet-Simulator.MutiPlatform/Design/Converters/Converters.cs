@@ -1,6 +1,8 @@
 using Avalonia.Data.Converters;
+using LinePutScript.Localization;
 using System;
 using System.Globalization;
+using VPet_Simulator.Windows.Interface;
 
 namespace VPet_Simulator.MutiPlatform
 {
@@ -14,6 +16,25 @@ namespace VPet_Simulator.MutiPlatform
         public static readonly IValueConverter DoubleMinusConverter = new FuncValueConverter<double, object?, double>((v, p) => v - Number(p));
         public static readonly IValueConverter DoubleDivideByConverter = new FuncValueConverter<double, object?, double>((v, p) => v / Number(p));
         public static readonly IValueConverter TrueToFalseConverter = new FuncValueConverter<bool, bool>(v => !v);
+        public static readonly IValueConverter FoodUseIconConverter = new FuncValueConverter<Food.FoodType, string>(t => t switch
+        {
+            Food.FoodType.Meal => "\uF082",
+            Food.FoodType.Drink => "\uEC06",
+            Food.FoodType.Drug => "\uEB37",
+            Food.FoodType.Gift => "\uEDB9",
+            Food.FoodType.Snack => "\uF67C",
+            Food.FoodType.Functional => "\uED9F",
+            _ => "\uEC0A",
+        });
+        public static readonly IValueConverter FoodUseTextConverter = new FuncValueConverter<Food.FoodType, string>(t => t switch
+        {
+            Food.FoodType.Meal => "食用".Translate(),
+            Food.FoodType.Drink => "饮用".Translate(),
+            Food.FoodType.Drug => "服用".Translate(),
+            Food.FoodType.Gift => "赠送".Translate(),
+            Food.FoodType.Snack => "食用".Translate(),
+            _ => "使用".Translate(),
+        });
 
         private static double Number(object? parameter)
             => parameter == null ? 0 : System.Convert.ToDouble(parameter, CultureInfo.InvariantCulture);

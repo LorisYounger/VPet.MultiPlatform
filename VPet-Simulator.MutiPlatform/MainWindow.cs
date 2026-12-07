@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using LinePutScript;
 using LinePutScript.Converter;
 using LinePutScript.Localization;
@@ -40,7 +42,12 @@ public partial class MainWindow
     /// 获得自动点击的文本
     /// </summary>
     /// <returns>说话内容</returns>
-    public ClickText? GetClickText()
+    public ClickText? GetClickText() => GetClickText(null);
+
+    /// <summary>
+    /// 按用途分组获取符合当前状态的说话文本
+    /// </summary>
+    public ClickText? GetClickText(string? group)
     {
         ClickText.DayTime dt;
         var now = DateTime.Now.Hour;
@@ -70,10 +77,49 @@ public partial class MainWindow
                 mt = ClickText.ModeType.Ill;
                 break;
         }
-        var list = ClickTexts.FindAll(x => x.DaiTime.HasFlag(dt) && x.Mode.HasFlag(mt) && x.CheckState(Main));
+        var list = ClickTexts.FindAll(x => x.MatchGroup(group) && x.DaiTime.HasFlag(dt) && x.Mode.HasFlag(mt) && x.CheckState(Main));
         if (list.Count == 0)
             return null;
         return list[Function.Rnd.Next(list.Count)];
+    }
+
+    /// <summary>
+    /// 说出指定的 ClickText 并结算其数值与统计效果
+    /// </summary>
+    public void SayClickText(ClickText rt, bool useTalkBox = false)
+    {
+        ApplyClickTextEffects(rt);
+        var clickText = rt.TranslateTextConvert(Main);
+        var clickDesc = rt.FoodToDescription();
+        if (!useTalkBox || TalkBoxCurr?.TrySayClick(clickText, clickDesc) != true)
+            Main.SayRnd(clickText, desc: clickDesc);
+    }
+
+    private void ApplyClickTextEffects(ClickText rt)
+    {
+        if (rt.Exp != 0)
+        {
+            if (rt.Exp > 0)
+                GameSavesData.Statistics![(gint)"stat_say_exp_p"]++;
+            else
+                GameSavesData.Statistics![(gint)"stat_say_exp_d"]++;
+        }
+        if (rt.Likability != 0)
+        {
+            if (rt.Likability > 0)
+                GameSavesData.Statistics![(gint)"stat_say_like_p"]++;
+            else
+                GameSavesData.Statistics![(gint)"stat_say_like_d"]++;
+        }
+        if (rt.Money != 0)
+        {
+            if (rt.Money > 0)
+                GameSavesData.Statistics![(gint)"stat_say_money_p"]++;
+            else
+                GameSavesData.Statistics![(gint)"stat_say_money_d"]++;
+        }
+        Main.Core.Save!.EatFood(rt);
+        Main.Core.Save!.Money += rt.Money;
     }
 
     /// <summary>
@@ -88,35 +134,7 @@ public partial class MainWindow
                 lastclicktime = DateTime.Now.Ticks;
                 var rt = GetClickText();
                 if (rt != null)
-                {
-                    //聊天效果
-                    if (rt.Exp != 0)
-                    {
-                        if (rt.Exp > 0)
-                        {
-                            GameSavesData.Statistics![(gint)"stat_say_exp_p"]++;
-                        }
-                        else
-                            GameSavesData.Statistics![(gint)"stat_say_exp_d"]++;
-                    }
-                    if (rt.Likability != 0)
-                    {
-                        if (rt.Likability > 0)
-                            GameSavesData.Statistics![(gint)"stat_say_like_p"]++;
-                        else
-                            GameSavesData.Statistics![(gint)"stat_say_like_d"]++;
-                    }
-                    if (rt.Money != 0)
-                    {
-                        if (rt.Money > 0)
-                            GameSavesData.Statistics![(gint)"stat_say_money_p"]++;
-                        else
-                            GameSavesData.Statistics![(gint)"stat_say_money_d"]++;
-                    }
-                    Main.Core.Save!.EatFood(rt);
-                    Main.Core.Save!.Money += rt.Money;
-                    Main.SayRnd(rt.TranslateTextConvert(Main), desc: rt.FoodToDescription());
-                }
+                    SayClickText(rt, useTalkBox: true);
             }
         };
         m.PlayVoiceVolume = Set.VoiceVolume;
@@ -125,63 +143,158 @@ public partial class MainWindow
 
     int lowstrengthAskCountFood = 20;
     int lowstrengthAskCountDrink = 20;
+    internal double MaxPurchaseQuantity => Math.Max(2, Core.Save!.StrengthMax / 100);
+
     private void lowStrength()
+    {
+        var strengthMax = Core.Save!.StrengthMax;
+
+        bool NeedsItem(Food.FoodType type) => type switch
         {
-            var strengthMax = Core.Save!.StrengthMax;
+            Food.FoodType.Meal => Core.Save.StrengthFood + Core.Save.StoreStrengthFood < Core.Save.StrengthMax * 0.70,
+            Food.FoodType.Drink => Core.Save.StrengthDrink + Core.Save.StoreStrengthDrink < Core.Save.StrengthMax * 0.70,
+            _ => Core.Save.Feeling < Core.Save.FeelingMax * 0.50
+        };
 
-            if (Set.AutoBuy && Core.Save!.Money >= 100)
+        if ((Set.AutoEatInventory || Set.AutoGiftInventory) && Main.State != Main.WorkingState.Travel)
+        {
+            Food.FoodType? needType = Set.AutoEatInventory && NeedsItem(Food.FoodType.Meal) ? Food.FoodType.Meal
+                : Set.AutoEatInventory && NeedsItem(Food.FoodType.Drink) ? Food.FoodType.Drink
+                : NeedsItem(Food.FoodType.Gift) ? Food.FoodType.Gift
+                : null;
+
+            if (needType != null)
             {
-                var havemoney = Core.Save!.Money * 0.8;
-                List<Food> food = Foods.FindAll(x => x.Price >= 2 && x.Health >= -5 && x.Exp >= -10 && x.Likability >= 0 && x.Price < havemoney //桌宠不吃负面的食物
-                 && !x.IsOverLoad() // 不吃超模食物
-                );
+                var minHealth = needType == Food.FoodType.Drink ? -3 : -5;
+                var candidates = new List<Food>();
+                double minimum = 0;
 
-                if ((Core.Save!.StrengthFood + Core.Save!.StoreStrengthFood) < strengthMax * 0.70)
-                {//饿了就该吃正餐
-                    food = food.FindAll(x => x.Type == Food.FoodType.Meal && x.StrengthFood > Math.Min(strengthMax * 0.20, 100));
-                    if (food.Count == 0)
-                        return;
-                    var item = food[Function.Rnd.Next(food.Count)];
-                    Core.Save!.Money -= item.Price * 1.2;
-                    TakeItemHandle(item, 1, "autofood");
-                    TakeItem(item);
-                    GameSavesData.Statistics![(gint)"stat_autobuy"]++;
-                    Main.Display(item.GetGraph(), item.ImageSource!, Main.DisplayToNomal);
-                }
-                else if ((Core.Save!.StrengthDrink + Core.Save!.StoreStrengthDrink) < strengthMax * 0.70)
+                void CollectCandidates(Func<Food, bool> predicate)
                 {
-                    food = food.FindAll(x => x.Type == Food.FoodType.Drink && x.StrengthDrink > Math.Min(strengthMax * 0.20, 50));
-                    if (food.Count == 0)
-                        return;
-                    var item = food[Function.Rnd.Next(food.Count)];
-                    Core.Save!.Money -= item.Price * 1.2;
-                    TakeItemHandle(item, 1, "autodrink");
-                    TakeItem(item);
-                    GameSavesData.Statistics![(gint)"stat_autobuy"]++;
-                    Main.Display(item.GetGraph(), item.ImageSource, Main.DisplayToNomal);
+                    for (int i = 0; i < Items.Count; i++)
+                    {
+                        if (Items[i] is Food food && food.CanUse && food.Visibility && food.Count > 0
+                            && food.Health >= minHealth && food.Exp >= -10 && food.Likability >= 0
+                            && predicate(food))
+                            candidates.Add(food);
+                    }
                 }
-                else if (Core.Save!.Feeling < Core.Save!.FeelingMax * 0.50)
+
+                if (needType == Food.FoodType.Meal)
                 {
-                    if (Set.AutoGift)
+                    minimum = Math.Min(strengthMax * 0.20, 100);
+                    CollectCandidates(f => f.Type is Food.FoodType.Meal or Food.FoodType.Snack or Food.FoodType.Functional or Food.FoodType.Food && f.StrengthFood > 0);
+                }
+                else if (needType == Food.FoodType.Drink)
+                {
+                    minimum = Math.Min(strengthMax * 0.20, 50);
+                    CollectCandidates(f => f.Type is Food.FoodType.Drink or Food.FoodType.Functional or Food.FoodType.Food && f.StrengthDrink > 0);
+                }
+                else
+                {
+                    if (Set.AutoGiftInventory)
                     {
-                        food = food.FindAll(x => x.Type == Food.FoodType.Gift && x.Feeling > Math.Min(Core.Save!.FeelingMax * 0.10, 50));
-                        if (food.Count == 0)
-                            return;
+                        minimum = Math.Min(Core.Save.FeelingMax * 0.10, 50);
+                        CollectCandidates(f => f.Type == Food.FoodType.Gift && f.Feeling > 0);
                     }
-                    else // 没有自动购买礼物的可以试试自动购买零食能加点是一点
+                    if (candidates.Count == 0 && Set.AutoEatInventory)
                     {
-                        food = food.FindAll(x => x.Type == Food.FoodType.Snack && x.Feeling > Math.Min(Core.Save!.FeelingMax * 0.10, 40));
-                        if (food.Count == 0)
-                            return;
+                        minimum = Math.Min(Core.Save.FeelingMax * 0.10, 40);
+                        CollectCandidates(f => f.Type == Food.FoodType.Snack && f.Feeling > 0);
                     }
-                    var item = food[Function.Rnd.Next(food.Count)];
-                    Core.Save!.Money -= item.Price * 1.2;
-                    TakeItemHandle(item, 1, "autofeel");
-                    TakeItem(item);
-                    GameSavesData.Statistics![(gint)"stat_autogift"]++;
+                }
+
+                if (candidates.Count > 0)
+                {
+                    var item = candidates[Function.Rnd.Next(candidates.Count)];
+                    var recovery = needType.Value switch
+                    {
+                        Food.FoodType.Meal => item.StrengthFood,
+                        Food.FoodType.Drink => item.StrengthDrink,
+                        _ => item.Feeling
+                    };
+                    int plannedCount = (int)Math.Min(
+                        item.IsSingle ? 1 : item.Count,
+                        Math.Min(MaxPurchaseQuantity, Math.Floor(minimum / recovery) + 1));
+
+                    int used = 0;
+                    do
+                    {
+                        TakeItem(item);
+                        if (!item.IsSingle)
+                            item.Consume(this);
+                        used++;
+                    } while (used < plannedCount && (item.IsSingle || item.Count > 0) && NeedsItem(needType.Value));
+
+                    TakeItemHandle(item, used, "autoitem");
+                    GameSavesData.Statistics![(gint)(item.Type is Food.FoodType.Gift or Food.FoodType.Snack ? "stat_autogift" : "stat_autobuy")] += used;
+                    if (winInventory != null && !winInventory.IsClosed)
+                        Dispatcher.Post(() => { if (winInventory is { IsVisible: true }) winInventory.UpdateList(); });
                     Main.Display(item.GetGraph(), item.ImageSource, Main.DisplayToNomal);
+                    return;
                 }
             }
+        }
+
+        if (Set.AutoBuy && Core.Save!.Money >= 100 && Main.State != Main.WorkingState.Travel)
+        {
+            Food.FoodType type;
+            double minimum;
+            string source;
+            if (NeedsItem(Food.FoodType.Meal))
+            {
+                type = Food.FoodType.Meal;
+                minimum = Math.Min(strengthMax * 0.20, 100);
+                source = "autofood";
+            }
+            else if (NeedsItem(Food.FoodType.Drink))
+            {
+                type = Food.FoodType.Drink;
+                minimum = Math.Min(strengthMax * 0.20, 50);
+                source = "autodrink";
+            }
+            else if (NeedsItem(Food.FoodType.Gift))
+            {
+                type = Set.AutoGift ? Food.FoodType.Gift : Food.FoodType.Snack;
+                minimum = Math.Min(Core.Save.FeelingMax * 0.10, type == Food.FoodType.Gift ? 50 : 40);
+                source = "autofeel";
+            }
+            else return;
+
+            var maxCount = MaxPurchaseQuantity;
+            var minHealth = type == Food.FoodType.Drink ? -3 : -5;
+            var budget = Core.Save.Money * 0.8;
+            var candidates = new List<(Food item, int count)>();
+            foreach (var food in Foods)
+            {
+                if (food.Type != type || food.Price < 2 || food.Health < minHealth || food.Exp < -10 || food.Likability < 0)
+                    continue;
+                var recovery = type switch
+                {
+                    Food.FoodType.Meal => food.StrengthFood,
+                    Food.FoodType.Drink => food.StrengthDrink,
+                    _ => food.Feeling
+                };
+                if (recovery <= 0) continue;
+                // 合计恢复量须严格超过原门槛，只买够用的份数。
+                var count = Math.Floor(minimum / recovery) + 1;
+                if (count <= maxCount && food.Price * count < budget && !food.IsOverLoad())
+                    candidates.Add((food, (int)count));
+            }
+            if (candidates.Count == 0) return;
+
+            var (item, plannedCount) = candidates[Function.Rnd.Next(candidates.Count)];
+            int bought = 0;
+            do
+            {
+                Core.Save.Money -= item.Price * 1.2;
+                TakeItem(item);
+                bought++;
+            } while (bought < plannedCount && NeedsItem(type));
+            TakeItemHandle(item, bought, source);
+            GameSavesData.Statistics![(gint)(type is Food.FoodType.Gift or Food.FoodType.Snack ? "stat_autogift" : "stat_autobuy")] += bought;
+            Main.Display(item.GetGraph(), item.ImageSource, Main.DisplayToNomal);
+        }
             else if (Core.Save!.Mode == IGameSave.ModeType.Happy || Core.Save!.Mode == IGameSave.ModeType.Nomal)
             {
                 if (Core.Save!.StrengthFood < strengthMax * 0.70 && Function.Rnd.Next(lowstrengthAskCountFood--) == 0)
@@ -425,71 +538,33 @@ public partial class MainWindow
         //日程表加载
 
 
-        if (ws.Count == 0)
+        void BindWorkCategory(MenuItem menu, GraphHelper.Work.WorkType type, int count)
         {
-            toolBar.MenuWork.IsVisible = false;
-        }
-        else
-        {
-            toolBar.MenuWork.DoubleTapped += (x, y) =>
+            if (count == 0)
+            {
+                menu.IsVisible = false;
+                return;
+            }
+            menu.DoubleTapped += (_, _) =>
             {
                 toolBar.Hide();
-                ShowWorkMenu(GraphHelper.Work.WorkType.Work);
+                ShowWorkMenu(type);
             };
-            toolBar.MenuWork.Click += (x, y) =>
+            menu.Click += (_, _) =>
             {
                 toolBar.Hide();
-                if (toolBar.MenuWork.Items.Count == 0)
-                    ShowWorkMenu(GraphHelper.Work.WorkType.Work);
+                if (menu.Items.Count == 0)
+                    ShowWorkMenu(type);
             };
         }
-        if (ss.Count == 0)
-        {
-            toolBar.MenuStudy.IsVisible = false;
-        }
-        else
-        {
-            toolBar.MenuStudy.DoubleTapped += (x, y) =>
-            {
-                toolBar.Hide();
-                ShowWorkMenu(GraphHelper.Work.WorkType.Study);
-            };
-            toolBar.MenuStudy.Click += (x, y) =>
-            {
-                toolBar.Hide();
-                if (toolBar.MenuStudy.Items.Count == 0) ShowWorkMenu(GraphHelper.Work.WorkType.Study);
-            };
-        }
-        if (ps.Count == 0)
-        {
-            toolBar.MenuPlay.IsVisible = false;
-        }
-        else
-        {
-            toolBar.MenuPlay.DoubleTapped += (x, y) =>
-            {
-                toolBar.Hide();
-                ShowWorkMenu(GraphHelper.Work.WorkType.Play);
-            };
-            toolBar.MenuPlay.Click += (x, y) =>
-            {
-                toolBar.Hide();
-                if (toolBar.MenuPlay.Items.Count == 0) ShowWorkMenu(GraphHelper.Work.WorkType.Play);
-            };
-        }
+        BindWorkCategory(toolBar.MenuWork, GraphHelper.Work.WorkType.Work, ws.Count);
+        BindWorkCategory(toolBar.MenuStudy, GraphHelper.Work.WorkType.Study, ss.Count);
+        BindWorkCategory(toolBar.MenuPlay, GraphHelper.Work.WorkType.Play, ps.Count);
         WorkStarMenu = new MenuItem()
         {
             Header = "收藏".Translate(),
         };
-        foreach (var w in WorkStar())
-        {
-            var mi = new MenuItem()
-            {
-                Header = w.NameTrans
-            };
-            mi.Click += (s, e) => toolBar.StartWork(w.Double(Set["workmenu"].GetInt("double_" + w.Name, 1)));
-            WorkStarMenu.Items.Add(mi);
-        }
+        RefreshWorkStarMenus(WorkStar());
         toolBar.MenuInteract.Items.Add(WorkStarMenu);
 
         var mod = new MenuItem()
@@ -796,13 +871,53 @@ public partial class MainWindow
     /// </summary>
     public List<GraphHelper.Work> WorkStar()
     {
-        List<GraphHelper.Work> works = new List<GraphHelper.Work>();
-        foreach (var work in Core.Graph!.GraphConfig!.Works)
+        var stars = Set["work_star"];
+        return Core.Graph!.GraphConfig!.Works.FindAll(work => stars.GetBool(work.Name));
+    }
+
+    internal int GetWorkMultiplier(GraphHelper.Work work, out int maximum)
+    {
+        maximum = work.GetMaxMultiplier(Core);
+        if (maximum == 0) return 0;
+        return Math.Clamp(Set["workmenu"].GetInt("double_" + work.Name, 1), 1, maximum);
+    }
+
+    internal void RefreshWorkStarMenus(List<GraphHelper.Work> favorites)
+    {
+        var toolbar = Main.ToolBar!;
+        WorkStarMenu.Items.Clear();
+        foreach (var menu in new[] { toolbar.MenuWork, toolbar.MenuStudy, toolbar.MenuPlay })
         {
-            if (Set["work_star"].GetBool(work.Name))
-                works.Add(work);
+            for (int i = menu.Items.Count - 1; i >= 0; i--)
+                if (menu.Items[i] is MenuItem item && ReferenceEquals(item.Tag, WorkStarMenu))
+                    menu.Items.RemoveAt(i);
         }
-        return works;
+
+        foreach (var work in favorites)
+        {
+            var category = work.Type switch
+            {
+                GraphHelper.Work.WorkType.Work => toolbar.MenuWork,
+                GraphHelper.Work.WorkType.Study => toolbar.MenuStudy,
+                GraphHelper.Work.WorkType.Play => toolbar.MenuPlay,
+                _ => null
+            };
+            var item = new MenuItem { Header = work.NameTrans };
+            void Start(object? sender, RoutedEventArgs e)
+            {
+                int multiplier = GetWorkMultiplier(work, out _);
+                if (multiplier > 0)
+                    toolbar.StartWork(work.Double(multiplier));
+            }
+            item.Click += Start;
+            WorkStarMenu.Items.Add(item);
+            if (category != null)
+            {
+                var shortcut = new MenuItem { Header = work.NameTrans, Tag = WorkStarMenu };
+                shortcut.Click += Start;
+                category.Items.Add(shortcut);
+            }
+        }
     }
 
     /// <summary>
@@ -1461,9 +1576,59 @@ public partial class MainWindow
         }
         Main_Event_TouchHead();
         Main_Event_TouchBody();
+        ActivityLogs.Add(new ActivityLog("pinch"));
         Main.Display("pinch", AnimatType.A_Start, () =>
            Main.Display("pinch", AnimatType.B_Loop, DisplayPinch_loop));
         return true;
+    }
+
+    /// <summary>
+    /// 旅行桌宠想要旅行内容
+    /// </summary>
+    private async Task TravelShowAsync(int maxDelayMilliseconds)
+    {
+        await Task.Delay(Function.Rnd.Next(10000, maxDelayMilliseconds)).ConfigureAwait(false);
+        while (CloseConfirm && !Main.IsIdel)
+        {
+            await Task.Delay(Function.Rnd.Next(5000, 60000)).ConfigureAwait(false);
+        }
+        if (!CloseConfirm)
+        {
+            return;
+        }
+        var rt = GetClickText("wanttravel");
+        if (rt == null)
+        {
+            return;
+        }
+        Main.looptimes = 0;
+        //开始播放动画
+        Main.Display("wanttravel", AnimatType.A_Start, Main.DisplayBLooping(5, (_) =>
+        {
+            ApplyClickTextEffects(rt);
+            var text = rt.TranslateTextConvert(Main);
+            if ((IsSteamUser && !SteamApps.IsSubscribedToApp(2607340)) || (!IsSteamUser && CoreMODs.Find(x => x.Name == "TravelPet") == null))
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    Button btn = new Button();
+                    btn.Content = "购买车票".Translate();
+                    ToolTip.SetTip(btn, "前往购买 旅行桌宠DLC".Translate());
+                    btn.Margin = new Avalonia.Thickness(10, 2, 10, 0);
+                    btn.Theme = this.FindResource("ThemedButtonStyle") as ControlTheme;
+                    btn.Click += (_, _) => ExtensionFunction.StartURL("https://store.steampowered.com/app/2607340/VPet_Travel_Pet/");
+                    Main.Say(text, btn, "travelsay", true);
+                });
+            }
+            else
+            {
+                Main.Say(text, "travelsay", true, desc: rt.FoodToDescription());
+            }
+            //动画播放完毕后解锁图片
+            var photo = Photos.Find(x => x.Name == "现在是,幻想时间");
+            if (photo != null && !photo.IsUnlock)
+                photo.Unlock(this);
+        }));
     }
     private void DisplayPinch_loop()
     {
@@ -1509,7 +1674,7 @@ public partial class MainWindow
     /// <summary>
     /// 获取当前 Steam 会话的十六进制 Web API 票证；失败或非 Steam 用户返回空字符串
     /// </summary>
-    public async Task<string> GenerateAuthKey()
+    public async Task<string> GenerateAuthKey(bool forceRefresh = false)
     {
         if (!IsSteamUser)
             return string.Empty;
@@ -1517,6 +1682,11 @@ public partial class MainWindow
         await authKeyLock.WaitAsync().ConfigureAwait(false);
         try
         {
+            if (forceRefresh && authKeyTicket != null)
+            {
+                authKeyTicket.Dispose();
+                authKeyTicket = null;
+            }
             // 保留句柄，避免生成后立即 Dispose 导致服务端收到已取消的票证。
             if (authKeyTicket == null || authKeyTicket.Handle == 0)
                 authKeyTicket = await SteamUser.GetAuthTicketForWebApiAsync("VPet").ConfigureAwait(false);

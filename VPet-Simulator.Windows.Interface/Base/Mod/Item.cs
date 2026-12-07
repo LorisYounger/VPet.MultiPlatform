@@ -16,6 +16,20 @@ namespace VPet_Simulator.Windows.Interface;
 public partial class Item
 {
     /// <summary>
+    /// 获取物品类型的顶层主分类 (如 Food_Meal -> Food, TravelPet_Furniture -> TravelPet)
+    /// </summary>
+    public static string GetMainType(string itemType)
+    {
+        int idx = itemType.IndexOf('_');
+        return idx > 0 ? itemType[..idx] : itemType;
+    }
+
+    /// <summary>
+    /// 判断物品是否属于指定分类 (传入主分类如 Food 时匹配该主分类及其所有子分类，传入子分类如 Food_Meal 时精确匹配)
+    /// </summary>
+    public bool IsType(string category)
+        => ItemType == category || (category.IndexOf('_') < 0 && GetMainType(ItemType) == category);
+    /// <summary>
     /// 物品图片 (图片默认在 {itemtypes}/{Image or itemname}.png )
     /// </summary>
     [Line(ignoreCase: true)]
@@ -65,7 +79,7 @@ public partial class Item
     }
 
     /// <summary>
-    /// 支持自定义的物品类型列表 (记得进行翻译 eg: Item_Item => 物品)
+    /// 支持自定义的物品类型列表 (记得进行翻译 eg: Item_Food => 物品, 使用 Main_Sub 表示子分类 eg: Item_Food_Meal => 正餐)
     /// </summary>
 
     public static List<string> ItemTypes = new List<string>()
@@ -74,6 +88,13 @@ public partial class Item
         "Item",
         //食物 - 可以吃的食物 (也可以指代物品)
         "Food",
+        "Food_Meal",
+        "Food_Snack",
+        "Food_Drink",
+        "Food_Functional",
+        "Food_Drug",
+        "Food_Gift",
+        "Food_Other",
         //道具 - 具有特殊功能的物品
         "Tool",
         //玩具 - 可以播放动画的物品

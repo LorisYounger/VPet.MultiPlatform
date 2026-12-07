@@ -115,7 +115,7 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition />
                             </Grid.ColumnDefinitions>
-                            <Border Margin="25,0,0,0" Width="{Binding #BdrImage.Bounds.Height}" />
+                            <Border Margin="20,0,0,0" Width="{Binding #BdrImage.Bounds.Height}" />
                             <TextBlock Grid.ColumnSpan="2" Margin="10,7,0,0" FontWeight="Bold"
                                     TextTrimming="CharacterEllipsis" FontSize="18" Text="{Binding TranslateName}" />
                             <Grid Grid.Column="1" Margin="0,40,0,10">
@@ -156,15 +156,29 @@
                                     </StackPanel>
                                 </Border>-->
                                 <!-- 跨平台: pu:ButtonHelper.Icon 换成内容里前置一个图标字符 -->
-                                <Button Grid.Row="4" Margin="0,7,0,0" Padding="7,5" Cursor="Hand"
-                                        HorizontalAlignment="Left"
-                                        Theme="{DynamicResource ThemedButtonStyle}"
-                                        Click="BtnBuy_Click">
+                                <Viewbox Grid.Row="4" Margin="0,7,8,0" HorizontalAlignment="Left" StretchDirection="DownOnly">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock FontFamily="{StaticResource RemixIcon}" Text="&#xF11A;" Margin="0,0,5,0" VerticalAlignment="Center" />
-                                        <TextBlock Text="{ll:Str 购买}" VerticalAlignment="Center" />
+                                        <Button x:Name="BtnUse" Margin="0,0,6,0" Padding="7,5" Cursor="Hand"
+                                                Theme="{DynamicResource ThemedButtonStyle}"
+                                                Click="BtnUse_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock FontFamily="{StaticResource RemixIcon}"
+                                                        Text="{Binding Type, Converter={x:Static local:Converters.FoodUseIconConverter}}"
+                                                        Margin="0,0,5,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Type, Converter={x:Static local:Converters.FoodUseTextConverter}}"
+                                                        VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Padding="7,5" Cursor="Hand"
+                                                Theme="{DynamicResource ThemedButtonStyle}"
+                                                Click="BtnBuy_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock FontFamily="{StaticResource RemixIcon}" Text="&#xF11A;" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{ll:Str 购买}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
                                     </StackPanel>
-                                </Button>
+                                </Viewbox>
                             </Grid>
                         </Grid>
                     </Border>
@@ -223,8 +237,9 @@
                         <ColumnDefinition />
                     </Grid.ColumnDefinitions>
                     <Border x:Name="BdrImage" Margin="10,35,0,10" CornerRadius="5"
+                            Width="{Binding $self.Bounds.Height}"
                             IsVisible="{Binding !#TbtnDetail.IsChecked}">
-                        <Image Source="{Binding ImageSource}" Stretch="UniformToFill" />
+                        <Image Source="{Binding ImageSource}" Stretch="Uniform" />
                     </Border>
                     <!-- 跨平台: pu:ToggleButtonHelper.CheckedContent/CheckedForeground 换成 :checked 样式;
                          Content/Foreground 也得写在样式里, 不然本地值会压过样式 -->
@@ -353,7 +368,7 @@
             <ItemsControl x:Name="IcCommodity" SizeChanged="AutoUniformGrid_SizeChanged">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <local:AutoUniformGrid VerticalAlignment="Top" ItemsMinWidth="250"
+                        <local:AutoUniformGrid VerticalAlignment="Top" ItemsMinWidth="275"
                                 Changed="AutoUniformGrid_Changed" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>

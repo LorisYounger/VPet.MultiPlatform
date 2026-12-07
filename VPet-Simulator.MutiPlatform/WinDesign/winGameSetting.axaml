@@ -1,6 +1,7 @@
 <shell:VPetWindow x:Class="VPet_Simulator.MutiPlatform.winGameSetting"
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:input="using:Avalonia.Input"
         xmlns:ll="using:VPet_Simulator.Core.MutiPlatform.Localization"
         xmlns:local="using:VPet_Simulator.MutiPlatform" Foreground="{StaticResource PrimaryText}"
         xmlns:shell="using:VPet_Simulator.Core.MutiPlatform.Display.Shell"
@@ -386,6 +387,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="35" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <TextBlock x:Name="tbMode" Grid.Row="0" VerticalAlignment="Center" Text="{ll:Str 使用模式}" />
                             <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{ll:Str 相关功能}" />
@@ -431,6 +433,14 @@
                             <Button x:Name="BtnCGPTReSet" Grid.Row="1" Grid.Column="2" Margin="4" Padding="1"
                                     CornerRadius="4" Background="{DynamicResource SecondaryLight}"
                                     Click="ChatGPT_Reset_Click" Content="{ll:Str 初始化桌宠聊天程序}" />
+                            <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="{ll:Str 发送快捷键}" />
+                            <ComboBox x:Name="cbTalkSendShortcut" Grid.Row="2" Grid.Column="2" Margin="4"
+                                    Theme="{DynamicResource StandardComboBoxStyle}"
+                                    SelectionChanged="cbTalkSendShortcut_SelectionChanged">
+                                <ComboBoxItem Tag="{x:Static input:KeyModifiers.Control}" Content="{ll:Str '按 Ctrl+Enter 发送'}" />
+                                <ComboBoxItem Tag="{x:Static input:KeyModifiers.None}" Content="{ll:Str '按 Enter 发送'}" />
+                                <ComboBoxItem Tag="{x:Static input:KeyModifiers.Shift}" Content="{ll:Str '按 Shift+Enter 发送'}" />
+                            </ComboBox>
                         </Grid>
                         <TextBlock Margin="0,5,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                                 Background="{x:Null}" TextWrapping="Wrap">

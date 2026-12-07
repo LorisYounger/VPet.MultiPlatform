@@ -42,6 +42,10 @@ namespace VPet_Simulator.Windows.Interface
         /// </summary>
         public uint SteamAuthorID { get; }
         /// <summary>
+        /// 当前 Steam AppId（正式版 1920960，Demo 2293870，未连接 Steam 为 0）
+        /// </summary>
+        public uint SteamAppId { get; }
+        /// <summary>
         /// 游戏设置
         /// </summary>
         ISetting Set { get; }
@@ -93,6 +97,15 @@ namespace VPet_Simulator.Windows.Interface
         /// 获得自动点击的文本
         /// </summary>
         ClickText? GetClickText();
+        /// <summary>
+        /// 按用途分组获取符合当前状态的说话文本
+        /// </summary>
+        /// <param name="group">用途: null 表示默认点击池；"*" 表示任意分组；</param>
+        ClickText? GetClickText(string? group);
+        /// <summary>
+        /// 说出指定的 ClickText 并结算其数值与统计效果
+        /// </summary>
+        void SayClickText(ClickText text, bool useTalkBox = false);
         /// <summary>
         /// 照片
         /// </summary>
@@ -220,7 +233,8 @@ namespace VPet_Simulator.Windows.Interface
         /// <summary>
         /// 生成验证密钥
         /// </summary>
-        Task<string> GenerateAuthKey();
+        /// <param name="forceRefresh">为 true 时释放并重新申请票证</param>
+        Task<string> GenerateAuthKey(bool forceRefresh = false);
         Buff Buff { get; }
         List<Buff.Effect> BuffEffects { get; }
         PetActivity Activity { get; }
@@ -241,6 +255,8 @@ namespace VPet_Simulator.Windows.Interface
         /// 往背包里加物品
         /// </summary>
         public void ItemsAdd(Item item);
+        /// <summary>在物品栏选择物品及其数量。关闭窗口返回 null，确认后返回所选库存条目与对应数量。</summary>
+        Dictionary<Item, int>? SelectInventoryItems(Window owner, string? category, bool multiple, Predicate<Item>? filter = null);
         /// <summary>
         /// 上次使用物品时间
         /// </summary>

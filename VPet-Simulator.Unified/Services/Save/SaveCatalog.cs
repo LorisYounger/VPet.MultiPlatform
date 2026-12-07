@@ -207,10 +207,9 @@ public static class SaveCatalog
         if (!long.TryParse(tail, System.Globalization.NumberStyles.HexNumber,
                 System.Globalization.CultureInfo.InvariantCulture, out long minutes))
             return DateTime.MinValue;
-        long ticks = minutes * 60000;
-        if (ticks < DateTime.MinValue.Ticks || ticks > DateTime.MaxValue.Ticks)
+        if (minutes < 0 || minutes > DateTime.MaxValue.Ticks / 60000)
             return DateTime.MinValue;
-        return new DateTime(ticks);
+        return new DateTime(minutes * 60000);
     }
 
     /// <summary>

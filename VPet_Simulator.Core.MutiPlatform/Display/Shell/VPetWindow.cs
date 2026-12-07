@@ -50,6 +50,10 @@ public partial class VPetWindow : Window
         AvaloniaProperty.Register<VPetWindow, bool>(nameof(IsMaskVisible));
     public static readonly StyledProperty<IBrush?> MaskBrushProperty =
         AvaloniaProperty.Register<VPetWindow, IBrush?>(nameof(MaskBrush));
+    public static readonly StyledProperty<object?> ToastContentProperty =
+        AvaloniaProperty.Register<VPetWindow, object?>(nameof(ToastContent));
+    public static readonly StyledProperty<bool> IsToastVisibleProperty =
+        AvaloniaProperty.Register<VPetWindow, bool>(nameof(IsToastVisible));
     public static readonly StyledProperty<ControlTheme?> CaptionCloseButtonThemeProperty =
         AvaloniaProperty.Register<VPetWindow, ControlTheme?>(nameof(CaptionCloseButtonTheme));
     public static readonly StyledProperty<ControlTheme?> CaptionMinimizeButtonThemeProperty =
@@ -145,6 +149,32 @@ public partial class VPetWindow : Window
     {
         get => GetValue(MaskBrushProperty);
         set => SetValue(MaskBrushProperty, value);
+    }
+
+    public object? ToastContent
+    {
+        get => GetValue(ToastContentProperty);
+        set => SetValue(ToastContentProperty, value);
+    }
+
+    public bool IsToastVisible
+    {
+        get => GetValue(IsToastVisibleProperty);
+        set => SetValue(IsToastVisibleProperty, value);
+    }
+
+    private bool? dialogResult;
+    private int toastSequence;
+
+    public bool? DialogResult
+    {
+        get => dialogResult;
+        set
+        {
+            dialogResult = value;
+            if (!IsClosed)
+                Close();
+        }
     }
 
     /// <summary>
@@ -284,13 +314,14 @@ public partial class VPetWindow : Window
     /// </summary>
     /// Avalonia 的 ShowDialog 是异步的; Windows 版的代码都是同步写法 (弹完接着往下走),
     /// 这里用 DispatcherFrame 把消息循环推进去等, 调用方的代码才能原样保留.
-    public void ShowDialog() => ShowDialog(null);
+    public bool? ShowDialog() => ShowDialog(null);
 
     /// <summary>
     /// 模态显示并等到关闭, 指定属主
     /// </summary>
-    public void ShowDialog(Window? owner)
+    public new bool? ShowDialog(Window? owner)
     {
+        dialogResult = null;
         owner ??= Owner as Window ?? DialogService.DefaultOwner;
         var frame = new DispatcherFrame();
         Closed += (_, _) => frame.Continue = false;
@@ -299,6 +330,7 @@ public partial class VPetWindow : Window
         else
             Show();
         Dispatcher.UIThread.PushFrame(frame);
+        return DialogResult;
     }
 
     /// <summary>
@@ -308,25 +340,66 @@ public partial class VPetWindow : Window
     {
         Dispatcher.UIThread.Post(async () =>
         {
+            int seq = ++toastSequence;
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+            var (glyph, iconBrush) = icon switch
+            {
+                MessageBoxIcon.Success => ("\uEB80", (IBrush)new SolidColorBrush(Color.FromRgb(0x52, 0xA8, 0x32))),
+                MessageBoxIcon.Info => ("\uEE58", this.FindResource("DARKPrimary") as IBrush ?? Brushes.DodgerBlue),
+                MessageBoxIcon.Warning => ("\uECA0", (IBrush)new SolidColorBrush(Color.FromRgb(0xE6, 0xA2, 0x00))),
+                MessageBoxIcon.Error => ("\uEB96", this.FindResource("DangerBrush") as IBrush ?? Brushes.Red),
+                MessageBoxIcon.Question => ("\uF044", this.FindResource("DARKPrimary") as IBrush ?? Brushes.DodgerBlue),
+                _ => (null, null)
+            };
+            if (glyph != null)
+            {
+                var iconBlock = new TextBlock
+                {
+                    Text = glyph,
+                    FontFamily = this.FindResource("RemixIcon") as FontFamily ?? FontFamily.Default,
+                    FontSize = 18,
+                    FontWeight = FontWeight.Normal,
+                    Foreground = iconBrush,
+                    Margin = new Thickness(0, 0, 8, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                Grid.SetColumn(iconBlock, 0);
+                grid.Children.Add(iconBlock);
+            }
+            var textBlock = new TextBlock
+            {
+                Text = message,
+                FontSize = 14,
+                FontWeight = FontWeight.SemiBold,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = this.FindResource("PrimaryText") as IBrush ?? Brushes.Black,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Grid.SetColumn(textBlock, 1);
+            grid.Children.Add(textBlock);
+
             var label = new Border
             {
-                Background = this.FindResource("DARKPrimaryText") as IBrush,
-                CornerRadius = new CornerRadius(5),
-                Padding = new Thickness(25, 15),
+                Background = this.FindResource("PrimaryTrans") as IBrush,
+                BorderBrush = this.FindResource("DARKPrimary") as IBrush,
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(16, 10),
+                MaxWidth = 420,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, 0, 40),
-                Child = new TextBlock { Text = message, Foreground = this.FindResource("DARKPrimary") as IBrush },
+                Margin = new Thickness(0, 0, 0, 44),
+                IsHitTestVisible = false,
+                BoxShadow = BoxShadows.Parse("0 4 18 0 #A6000000"),
+                Child = grid,
             };
-            var previous = Overlayer;
-            var previousVisible = IsOverlayerVisible;
-            Overlayer = label;
-            IsOverlayerVisible = true;
+            ToastContent = label;
+            IsToastVisible = true;
             await System.Threading.Tasks.Task.Delay(duration);
-            if (ReferenceEquals(Overlayer, label))
+            if (seq == toastSequence && ReferenceEquals(ToastContent, label))
             {
-                Overlayer = previous;
-                IsOverlayerVisible = previousVisible;
+                ToastContent = null;
+                IsToastVisible = false;
             }
         });
     }

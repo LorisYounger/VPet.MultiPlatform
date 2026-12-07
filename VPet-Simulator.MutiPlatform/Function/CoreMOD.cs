@@ -17,6 +17,11 @@ namespace VPet_Simulator.MutiPlatform
 {
     internal class CoreMOD : IModInfo
     {
+        /// <summary>
+        /// 首次发现时自动启用的内置 MOD 名称
+        /// </summary>
+        public static readonly string[] OnModDefList = ["PCat", "TravelPet"];
+
         // 宿主自带、MOD 指定跳过或已处理的 DLL 文件名。
         public static HashSet<string> LoadedDLL { get; } = new HashSet<string>()
         {
@@ -123,9 +128,51 @@ namespace VPet_Simulator.MutiPlatform
                 return;
             }
 
+            if (steamItemId == -2 && OnModDefList.Contains(Name))
+            {
+                var initialized = mw.Set.FindorAddLine("defaultmodinitialized");
+                string key = Name.ToLowerInvariant();
+                if (!initialized.Contains(key))
+                {
+                    mw.Set.OnMod(Name);
+                    initialized.Add(new Sub(key));
+                }
+            }
+
             if (!IsOnMOD(mw))
             {
                 Tag.Add("该模组已停用");
+                Tag.UnionWith(meta.ContentTags);
+                return;
+            }
+
+            List<string>? missingAll = null, missingAny = null;
+            bool IsDepLoaded(string dep) => mw.CoreMODs.Any(m =>
+                string.Equals(m.Name, dep, StringComparison.OrdinalIgnoreCase) && m.IsOnMOD(mw) && m.SuccessLoad);
+            var modlps = new LpsDocument(File.ReadAllText(System.IO.Path.Combine(directory.FullName, "info.lps")));
+            foreach (var line in modlps)
+            {
+                string key = (line.Name ?? "").Trim().ToLowerInvariant();
+                if (key is "require" or "must" or "mustand")
+                {
+                    foreach (string dep in ReadModLineValues(line))
+                        if (!IsDepLoaded(dep))
+                            (missingAll ??= []).Add(dep);
+                }
+                else if (key is "require_any" or "mustor")
+                {
+                    var group = ReadModLineValues(line).ToList();
+                    if (group.Count > 0 && !group.Any(IsDepLoaded))
+                        (missingAny ??= []).Add("需要启用以下任一前置模组：{0}".Translate(string.Join(" / ", group)));
+                }
+            }
+            if (missingAll != null || missingAny != null)
+            {
+                SuccessLoad = false;
+                Tag.Add("缺少前置模组");
+                if (missingAll != null)
+                    (missingAny ??= []).Insert(0, "缺少必需前置模组：{0}".Translate(string.Join(", ", missingAll)));
+                ErrorMessage = string.Join("\n", missingAny!);
                 Tag.UnionWith(meta.ContentTags);
                 return;
             }
@@ -407,6 +454,129 @@ namespace VPet_Simulator.MutiPlatform
             modlps.FindorAddLine("authorid").InfoToInt64 = AuthorID;
             modlps.FindorAddLine("itemid").info = ItemID.ToString();
             File.WriteAllText(System.IO.Path.Combine(Path.FullName, "info.lps"), modlps.ToString());
+        }
+
+        internal Dictionary<string, (string? Title, string? Description)> GetWorkshopTexts(string steamLanguage)
+        {
+            static string? Translation(ILine line, string key)
+            {
+                var value = (line.Find(key) ?? line.Find(key.Replace("\n", @"\n").Replace("\r", @"\r")))?.Info;
+                return string.IsNullOrWhiteSpace(value) ? null : value.Replace(@"\n", "\n").Replace(@"\r", "\r");
+            }
+
+            var texts = new Dictionary<string, (string? Title, string? Description)>();
+            var lines = new LpsDocument(File.ReadAllText(System.IO.Path.Combine(Path.FullName, "info.lps"))).FindAllLine("lang");
+            foreach (var (culture, language) in new[] { ("en", "english"), ("zh-Hans", "schinese"), ("zh-Hant", "tchinese") })
+            {
+                if (LocalizeCore.CurrentCulture == culture)
+                    steamLanguage = language;
+
+                (string? Title, string? Description) text = default;
+                foreach (var line in lines.Where(line => string.Equals(line.Info, culture, StringComparison.OrdinalIgnoreCase)))
+                {
+                    text.Title = Translation(line, Name) ?? text.Title;
+                    text.Description = Translation(line, Intro) ?? text.Description;
+                }
+                if (text != default)
+                    texts[language] = text;
+            }
+            texts.TryGetValue(steamLanguage, out var original);
+            if (texts.Values.All(text => text.Title == null))
+                original.Title = Name;
+            if (texts.Values.All(text => text.Description == null))
+                original.Description = Intro;
+            if (original != default)
+                texts[steamLanguage] = original;
+            return texts;
+        }
+
+        private static IEnumerable<string> ReadModLineValues(ILine line)
+        {
+            if (!string.IsNullOrWhiteSpace(line.Info))
+                foreach (string part in line.Info.Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    yield return part;
+            foreach (var sub in line)
+            {
+                string name = (sub.Name ?? "").Trim();
+                if (name.Length > 0) yield return name;
+            }
+        }
+
+        /// <summary>
+        /// 按 info.lps 中的 after / require(must/mustand) / require_any(mustor) 对 MOD 做稳定拓扑排序，
+        /// 保证被依赖的前置 MOD 先于扩展 MOD 加载；无依赖关系或存在循环依赖时保持原顺序。
+        /// </summary>
+        internal static List<(long ItemId, long AuthorId, DirectoryInfo Directory)> SortModPaths(
+            List<(long ItemId, long AuthorId, DirectoryInfo Directory)> paths)
+        {
+            int count = paths.Count;
+            if (count <= 1) return paths;
+
+            var nameToIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var depsByIndex = new List<string>?[count];
+            bool hasDeps = false;
+
+            for (int i = 0; i < count; i++)
+            {
+                string infoPath = System.IO.Path.Combine(paths[i].Directory.FullName, "info.lps");
+                if (!File.Exists(infoPath)) continue;
+                try
+                {
+                    var lps = new LpsDocument(File.ReadAllText(infoPath));
+                    string modName = (lps.FindLine("vupmod")?.Info ?? "").Trim();
+                    if (modName.Length > 0) nameToIndex.TryAdd(modName, i);
+                    foreach (var line in lps)
+                    {
+                        if ((line.Name ?? "").Trim().ToLowerInvariant() is "after" or "require" or "must" or "mustand" or "require_any" or "mustor")
+                        {
+                            var deps = depsByIndex[i] ??= [];
+                            deps.AddRange(ReadModLineValues(line));
+                            hasDeps |= deps.Count > 0;
+                        }
+                    }
+                }
+                catch
+                {
+                    // 损坏的 info.lps 保持原位，留给 CoreMOD 构造阶段统一报错。
+                }
+            }
+            if (!hasDeps) return paths;
+
+            var outgoing = new List<int>?[count];
+            var inDegree = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (depsByIndex[i] == null) continue;
+                foreach (string dep in depsByIndex[i]!)
+                {
+                    if (!nameToIndex.TryGetValue(dep, out int depIdx) || depIdx == i) continue;
+                    var edges = outgoing[depIdx] ??= [];
+                    if (edges.Contains(i)) continue;
+                    edges.Add(i);
+                    inDegree[i]++;
+                }
+            }
+
+            var ready = new PriorityQueue<int, int>();
+            for (int i = 0; i < count; i++)
+                if (inDegree[i] == 0) ready.Enqueue(i, i);
+
+            var ordered = new List<(long, long, DirectoryInfo)>(count);
+            while (ready.Count > 0)
+            {
+                int cur = ready.Dequeue();
+                ordered.Add(paths[cur]);
+                if (outgoing[cur] == null) continue;
+                foreach (int next in outgoing[cur]!)
+                    if (--inDegree[next] == 0) ready.Enqueue(next, next);
+            }
+
+            // 存在循环依赖时按原顺序兜底追加，避免启动死锁或漏加载。
+            if (ordered.Count < count)
+                for (int i = 0; i < count; i++)
+                    if (inDegree[i] > 0) ordered.Add(paths[i]);
+
+            return ordered;
         }
 
         public static bool IsLBGameCertificate(X509Certificate2 certificate)

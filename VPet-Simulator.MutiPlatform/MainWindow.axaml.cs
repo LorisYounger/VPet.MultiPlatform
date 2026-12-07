@@ -525,6 +525,7 @@ public partial class MainWindow : Window
     {
         Path = Path.GroupBy(x => x.Item3.FullName, StringComparer.OrdinalIgnoreCase)
             .Select(group => group.First()).ToList();
+        Path = CoreMOD.SortModPaths(Path);
         MODPath = Path.Select(x => x.Item3).ToList();
         ShowLoading("Loading MOD");
         var blockedWorkshopMods = new List<string>();
@@ -911,6 +912,8 @@ public partial class MainWindow : Window
         }
         //每日礼盒
         everydaygift();
+        //旅行桌宠动画
+        _ = TravelShowAsync(DateTime.Now.Hour > 22 ? 360000 : 3600000);
 
         switch (Set["CGPT"][(gstr)"type"])
         {
@@ -961,7 +964,9 @@ public partial class MainWindow : Window
         Main.MoveTimer.Elapsed += MoveTimer_Elapsed;
         Main.SayProcess.Add(Main_OnSay);
         Main.Event_TouchHead += Main_Event_TouchHead;
+        Main.Event_TouchHead += () => ActivityLogs.Add(new ActivityLog("touch_head"));
         Main.Event_TouchBody += Main_Event_TouchBody;
+        Main.Event_TouchBody += () => ActivityLogs.Add(new ActivityLog("touch_body"));
 
         HashCheck = HashCheck;
 
@@ -1197,6 +1202,7 @@ public partial class MainWindow : Window
             }
         };
         Event_NewDay += everydaygift;
+        Event_NewDay += () => _ = TravelShowAsync(86400000);
 
         //生日蛋糕的特殊功能
         Event_TakeItem += MainWindow_Event_TakeItem;
@@ -1233,6 +1239,8 @@ public partial class MainWindow : Window
             if (!cm.SuccessLoad)
                 if (cm.Tag.Contains("该模组已损坏"))
                     MessageBoxX.Show("模组 {0} 插件损坏\n虚拟桌宠模拟器未能成功加载该插件\n请联系MOD作者修复该问题".Translate(cm.Name) + '\n' + cm.ErrorMessage, "该模组已损坏".Translate());
+                else if (cm.Tag.Contains("缺少前置模组"))
+                    MessageBoxX.Show("模组 {0} 未加载\n{1}".Translate(cm.Name, cm.ErrorMessage), "缺少前置模组".Translate());
                 else if (Set.IsPassMOD(cm.Name) || !string.IsNullOrEmpty(cm.ErrorMessage))
                     MessageBoxX.Show("模组 {0} 的代码插件损坏\n虚拟桌宠模拟器未能成功加载该插件\n请联系MOD作者修复该问题".Translate(cm.Name) + '\n' + cm.ErrorMessage, "{0} 未加载代码插件".Translate(cm.Name));
                 else if (Set.IsMSGMOD(cm.Name))
@@ -1269,6 +1277,10 @@ public partial class MainWindow : Window
         {
             Event_NewDay += like520;
             like520();
+        }
+        if (IsSteamUser && SteamApps.IsSubscribedToApp(2607340) && Photos.Find(x => x.Name == "旅行启程") is { IsUnlock: false } travelDlcPhoto)
+        {
+            travelDlcPhoto.Unlock(this);
         }
         if (Set.DeBug)
             ActivityLogs.CollectionChanged += ActivityLogs_WriteFile;
@@ -1410,23 +1422,26 @@ public partial class MainWindow : Window
         if (!friend.IsPlayingThisGame)
         {
             ActivityLogs.Add(new ActivityLog("stream_invite_other", friend.Name));
-            var tb = new TextBlock() { Text = "SID:" + friend.Id.Value, FontSize = 18 };
-            ToolTip.SetTip(tb, "SID:" + friend.Id.Value);
-            Button btn = new Button();
-            btn.Content = "屏蔽该用户".Translate();
-            btn.Theme = this.FindResource("ThemedButtonStyle") as ControlTheme;
-            btn.FontSize = 18;
-            btn.Padding = new Thickness(2, 0, 2, 0);
-            btn.Margin = new Thickness(3, 0, 0, 0);
-            btn.Click += (_, _) =>
+            Dispatcher.Invoke(() =>
             {
-                Set["banuser"][(gbol)friend.Id.Value.ToString()] = true;
-                Main.MsgBar?.ForceClose();
-            };
-            var stackpanal = new StackPanel() { Orientation = Avalonia.Layout.Orientation.Horizontal, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
-            stackpanal.Children.Add(tb);
-            stackpanal.Children.Add(btn);
-            Main.Say("你的好友{0}邀请你玩游戏,快去回应ta吧".Translate(friend.Name), msgcontent: stackpanal);
+                var tb = new TextBlock() { Text = "SID:" + friend.Id.Value, FontSize = 18 };
+                ToolTip.SetTip(tb, "SID:" + friend.Id.Value);
+                Button btn = new Button();
+                btn.Content = "屏蔽该用户".Translate();
+                btn.Theme = this.FindResource("ThemedButtonStyle") as ControlTheme;
+                btn.FontSize = 18;
+                btn.Padding = new Thickness(2, 0, 2, 0);
+                btn.Margin = new Thickness(3, 0, 0, 0);
+                btn.Click += (_, _) =>
+                {
+                    Set["banuser"][(gbol)friend.Id.Value.ToString()] = true;
+                    Main.MsgBar?.ForceClose();
+                };
+                var stackpanal = new StackPanel() { Orientation = Avalonia.Layout.Orientation.Horizontal, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
+                stackpanal.Children.Add(tb);
+                stackpanal.Children.Add(btn);
+                Main.Say("你的好友{0}邀请你玩游戏,快去回应ta吧".Translate(friend.Name), msgcontent: stackpanal);
+            });
             return;
         }
 

@@ -13,7 +13,7 @@ public static class ModSwitchStore
     /// <summary>
     /// 始终启用的 MOD
     /// </summary>
-    public static readonly IReadOnlyList<string> AlwaysOn = new[] { "Core", "PCat" };
+    public static readonly IReadOnlyList<string> AlwaysOn = new[] { "Core" };
 
     /// <summary>
     /// 这个 MOD 是否启用

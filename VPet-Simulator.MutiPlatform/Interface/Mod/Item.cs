@@ -26,14 +26,13 @@ public partial class Item : NotifyPropertyChangedBase
     /// <returns>物品</returns>
     public static Item? CreateItem(IMainWindow imw, ILine data)
     {
-        if (Creators.ContainsKey(data[(gstr)"itemtype"] ?? ""))
+        string itemType = data[(gstr)"itemtype"] ?? "";
+        if (Creators.TryGetValue(itemType, out var creator)
+            || (itemType.IndexOf('_') > 0 && Creators.TryGetValue(GetMainType(itemType), out creator)))
         {
-            return Creators[data[(gstr)"itemtype"] ?? ""](imw, data);
+            return creator(imw, data);
         }
-        else
-        {
-            return LPSConvert.DeserializeObject<Item>(data);
-        }
+        return LPSConvert.DeserializeObject<Item>(data);
     }
 
     /// <summary>
@@ -54,15 +53,28 @@ public partial class Item : NotifyPropertyChangedBase
     /// </summary>
     public virtual void Use(IMainWindow imw)
     {
-        if (UseAction.ContainsKey(ItemType))
+        bool hasHandler = false;
+        if (UseAction.TryGetValue(ItemType, out var actions))
         {
-            foreach (var action in UseAction[ItemType])
+            hasHandler = true;
+            foreach (var action in actions)
             {
                 if (action(imw, this))
                     return;
             }
-            return;
         }
+        string mainType = GetMainType(ItemType);
+        if (mainType != ItemType && UseAction.TryGetValue(mainType, out var mainActions))
+        {
+            hasHandler = true;
+            foreach (var action in mainActions)
+            {
+                if (action(imw, this))
+                    return;
+            }
+        }
+        if (hasHandler)
+            return;
         MessageBoxX.Show("物品 {0} 使用失败".Translate(TranslateName), "该物品无法使用".Translate());
     }
 
@@ -96,8 +108,16 @@ public partial class Item : NotifyPropertyChangedBase
     /// </summary>
     public virtual void LoadSource(IMainWindow imw)
     {
-        ImageSource = imw.ImageSources.FindImage(ItemType + "_" + (Image ?? Name), "food");
-        ImagePath = imw.ImageSources.FindSource(ItemType + "_" + (Image ?? Name)) ?? imw.ImageSources.FindSource("food");
+        string name = Image ?? Name;
+        string key = ItemType + "_" + name;
+        if (imw.ImageSources.FindSource(key) == null)
+        {
+            string mainType = GetMainType(ItemType);
+            if (mainType != ItemType)
+                key = mainType + "_" + name;
+        }
+        ImageSource = imw.ImageSources.FindImage(key, "food");
+        ImagePath = imw.ImageSources.FindSource(key) ?? imw.ImageSources.FindSource("food");
     }
 
 }

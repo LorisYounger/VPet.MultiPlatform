@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Media;
 using LinePutScript.Localization;
+using System.Collections.Generic;
 using System.Linq;
 using System;
 using VPet_Simulator.Core.MutiPlatform.Graph;
@@ -19,7 +20,7 @@ namespace VPet_Simulator.Core.MutiPlatform.Display;
 /// looptimes/CountNomal 做权重, 数值和判定顺序都不能改 —— 改了桌宠的性格就变了.
 public partial class Main
 {
-    private int looptimes;
+    public int looptimes;
 
     /// <summary>
     /// 以标准形式显示当前默认状态
@@ -62,6 +63,10 @@ public partial class Main
     /// 当前所在小屋房间名称（供 Steam Rich Presence 展示）
     /// </summary>
     public string? RoomName { get; set; }
+    /// <summary>
+    /// 当前手动锚定的自定义状态/场景标签（不区分大小写，供 ClickText 与 MOD 匹配）
+    /// </summary>
+    public HashSet<string> StateTags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// 尝试触发移动
@@ -353,6 +358,20 @@ public partial class Main
         else
             Display(graphname, AnimatType.B_Loop, DisplayBLoopingToNomal(loopLength));
     }
+    /// <summary>
+    /// 显示B循环+C循环+ToNomal
+    /// </summary>
+    public Action<string?> DisplayBLooping(int looplength, Action<string?>? EndAction) => (gn) => DisplayBLooping(gn, looplength, EndAction);
+    /// <summary>
+    /// 显示B循环+C循环+ToNomal
+    /// </summary>
+    public void DisplayBLooping(string? graphname, int loopLength, Action<string?>? EndAction)
+    {
+        if (Function.Rnd.Next(++looptimes) > loopLength)
+            EndAction?.Invoke(graphname);
+        else
+            Display(graphname, AnimatType.B_Loop, DisplayBLooping(loopLength, EndAction));
+    }
 
     /// <summary>
     /// 显示睡觉情况
@@ -562,7 +581,10 @@ public partial class Main
     {
         StopCurrentGraphs();
         long version = displayVersion;
-        var border = petgridcrlf ? PetGrid2 : PetGrid;
+        var active = petgridcrlf ? PetGrid : PetGrid2;
+        var inactive = petgridcrlf ? PetGrid2 : PetGrid;
+        bool reuseActive = image == null && ReferenceEquals(active.Tag, graph) && active.Child is Image { Source: not null };
+        var border = reuseActive ? active : inactive;
         DisplayType = graph.GraphInfo;
         GraphDisplayHandler?.Invoke(graph.GraphInfo);
         if (version != displayVersion) return;
@@ -572,7 +594,16 @@ public partial class Main
             if (version != displayVersion) return;
             // Keep the old frame until the hidden layer has a Source. Commit both layers in one UI turn.
             border.IsVisible = true;
-            (ReferenceEquals(border, PetGrid) ? PetGrid2 : PetGrid).IsVisible = false;
+            var other = ReferenceEquals(border, PetGrid) ? PetGrid2 : PetGrid;
+            if (!ReferenceEquals(other, border))
+            {
+                other.IsVisible = false;
+                var prevGraph = other.Tag as IAvaloniaGraph;
+                if (other.Child is Image oldImg)
+                    oldImg.Source = null;
+                if (prevGraph is PNGAnimation && !ReferenceEquals(prevGraph, graph))
+                    prevGraph.CleanupIdleCache(long.MaxValue);
+            }
             petgridcrlf = ReferenceEquals(border, PetGrid);
         }
         bool completed = false;
