@@ -21,10 +21,12 @@ dotnet run --project VPet-Simulator.MutiPlatform
 - 在「设置 → 系统 → 语言」中选择语言。
 - 删除 `Setting.lps` 中的 `language#en:|` 一行，下次启动时游戏会重新匹配系统语言。
 
-**鼠标穿透仅在 Windows 上生效。** Windows 通过 Win32 的 `WS_EX_TRANSPARENT` 实现穿透。Linux 和 macOS 保留托盘和设置页中的开关，切换后窗口仍会接收鼠标输入。
+**鼠标穿透在 Windows 与 Linux (X11/XWayland) 上生效。** Windows 通过 Win32 的 `WS_EX_TRANSPARENT` 实现穿透，Linux (X11/XWayland) 通过 `XShape` 清空/恢复输入区域实现穿透。原生 Wayland 和 macOS 保留托盘和设置页中的开关，切换后窗口仍会接收鼠标输入。
 
 **Linux 默认使用 X11/XWayland。** 即使登录的是 GNOME Wayland 会话，默认也通过 XWayland 运行。
 主桌宠和联机访客的移动均成对提交 X/Y 坐标，避免 X11 异步更新位置时横向位移被下一次写入覆盖。
+GNOME Mutter 等桌面窗口管理器会将普通 X11 窗口（`_NET_WM_WINDOW_TYPE_NORMAL`）限制在 `_NET_WORKAREA` 工作区（不含顶部状态栏与 Dock 栏）内，
+因此透明留白外框无法超出屏幕工作区边缘或以负坐标贴边隐藏；该行为属于系统/窗口管理器策略限制，跨平台版保持默认窗口语义不作绕过。
 
 **跨工作区显示：** Linux 的“设置 → 图形 → 在所有工作区显示桌宠和访客”默认开启，
 对主桌宠、已打开及随后加入的联机访客发送 EWMH `_NET_WM_DESKTOP` 请求。

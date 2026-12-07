@@ -12,6 +12,7 @@ using static VPet_Simulator.Core.MutiPlatform.GraphHelper;
 using Steamworks;
 using Steamworks.Data;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Net;
 using LinePutScript.Dictionary;
@@ -923,28 +924,58 @@ public partial class MainWindow
     /// <summary>
     /// 设置点击穿透到后面透明的窗口
     /// </summary>
-    /// Windows 上照 Windows 版做: 给窗口加 WS_EX_TRANSPARENT.
-    /// Linux/macOS 的穿透 (X11 输入区域 / NSWindow.ignoresMouseEvents) 本期不做, 菜单项留着, 点了不生效.
+    /// Windows 使用 WS_EX_TRANSPARENT；Linux (X11/XWayland) 通过 XShape 清空/恢复输入区域。
+    /// 原生 Wayland 与 macOS 保留菜单和状态切换，不提供系统级穿透。
     public void SetTransparentHitThrough()
     {
         HitThrough = !HitThrough;
         NotifyIcon_HitThrough.IsChecked = HitThrough;
-        //跨平台: 鼠标穿透靠 Win32 的 WS_EX_TRANSPARENT, Linux/macOS 本期留空操作 (菜单项与状态照旧)
-        var handle = OperatingSystem.IsWindows() ? (TryGetPlatformHandle()?.Handle ?? IntPtr.Zero) : IntPtr.Zero;
+        if (OperatingSystem.IsWindows() && TryGetPlatformHandle()?.Handle is { } handle && handle != IntPtr.Zero)
+        {
+            var exStyle = (long)Win32.User32.GetWindowLongPtr(handle, Win32.GetWindowLongFields.GWL_EXSTYLE);
+            exStyle = HitThrough
+                ? exStyle | (long)Win32.ExtendedWindowStyles.WS_EX_TRANSPARENT
+                : exStyle & ~(long)Win32.ExtendedWindowStyles.WS_EX_TRANSPARENT;
+            Win32.User32.SetWindowLongPtr(handle, Win32.GetWindowLongFields.GWL_EXSTYLE, (IntPtr)(int)exStyle);
+        }
+        else if (OperatingSystem.IsLinux() && TryGetPlatformHandle() is { HandleDescriptor: "XID", Handle: var xid } && xid != IntPtr.Zero)
+        {
+            try
+            {
+                var display = XOpenDisplay(IntPtr.Zero);
+                if (display == IntPtr.Zero)
+                    Log("无法连接 X11，未应用鼠标穿透设置。");
+                else
+                {
+                    try
+                    {
+                        // ShapeInput = 2, ShapeSet = 0, Unsorted = 0
+                        if (HitThrough)
+                            XShapeCombineRectangles(display, xid, 2, 0, 0, IntPtr.Zero, 0, 0, 0);
+                        else
+                            XShapeCombineMask(display, xid, 2, 0, 0, IntPtr.Zero, 0);
+                        XFlush(display);
+                    }
+                    finally
+                    {
+                        XCloseDisplay(display);
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+            {
+                Log($"缺少 X11 XShape 扩展库，未应用鼠标穿透设置：{ex.Message}");
+            }
+        }
+
         if (HitThrough)
         {
-            if (handle != IntPtr.Zero)
-                Win32.User32.SetWindowLongPtr(handle, Win32.GetWindowLongFields.GWL_EXSTYLE,
-                    (IntPtr)(int)((long)Win32.User32.GetWindowLongPtr(handle, Win32.GetWindowLongFields.GWL_EXSTYLE) | (long)Win32.ExtendedWindowStyles.WS_EX_TRANSPARENT));
             petHelper?.SetOpacity(false);
             if (Set.OpacityHitThrough)
                 Opacity = Set.Opacity;
         }
         else
         {
-            if (handle != IntPtr.Zero)
-                Win32.User32.SetWindowLongPtr(handle, Win32.GetWindowLongFields.GWL_EXSTYLE,
-                    (IntPtr)(int)((long)Win32.User32.GetWindowLongPtr(handle, Win32.GetWindowLongFields.GWL_EXSTYLE) & ~(long)Win32.ExtendedWindowStyles.WS_EX_TRANSPARENT));
             petHelper?.SetOpacity(true);
             if (Set.OpacityMain)
                 Opacity = Set.Opacity;
@@ -952,6 +983,14 @@ public partial class MainWindow
                 Opacity = 1;
         }
     }
+
+    [DllImport("libX11.so.6")] private static extern IntPtr XOpenDisplay(IntPtr displayName);
+    [DllImport("libX11.so.6")] private static extern int XFlush(IntPtr display);
+    [DllImport("libX11.so.6")] private static extern int XCloseDisplay(IntPtr display);
+    [DllImport("libXext.so.6")] private static extern void XShapeCombineRectangles(IntPtr display, IntPtr window,
+        int destKind, int xOff, int yOff, IntPtr rectangles, int nRects, int op, int ordering);
+    [DllImport("libXext.so.6")] private static extern void XShapeCombineMask(IntPtr display, IntPtr window,
+        int destKind, int xOff, int yOff, IntPtr pixmap, int op);
 
     public List<ITalkAPI> TalkAPI { get; } = new List<ITalkAPI>();
     /// <summary>

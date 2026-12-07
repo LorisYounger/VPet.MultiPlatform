@@ -14,5 +14,6 @@
             <MenuItem Header="{ll:Str '设置'}" />
         </ContextMenu>
     </pu:WindowX.ContextMenu>-->
-
+    <!-- VPetWindow 模板中绘制 Background 的 Border 设了 IsHitTestVisible="False"，窗口本身无其他子元素时必须补一个透明命中层，否则 Avalonia 收不到任何指针事件 -->
+    <Border Background="Transparent" />
 </shell:VPetWindow>
