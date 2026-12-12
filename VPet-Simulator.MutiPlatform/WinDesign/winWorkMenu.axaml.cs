@@ -41,6 +41,7 @@ public partial class winWorkMenu : VPetWindow
         //跨平台: Avalonia 没有 PreviewMouseLeftButtonDown, 用隧道路由挂
         tbtnAgencyJob.AddHandler(PointerPressedEvent, tbtnAgency_PreviewMouseLeftButtonDown, RoutingStrategies.Tunnel);
         tbtnAgencyTraning.AddHandler(PointerPressedEvent, tbtnAgency_PreviewMouseLeftButtonDown, RoutingStrategies.Tunnel);
+        ScheduleHelp.AddHandler(PointerPressedEvent, Label_MouseDown, RoutingStrategies.Tunnel);
         this.mw = mw;
         mw.Main.WorkList(out ws, out ss, out ps);
         if (ws.Count == 0)

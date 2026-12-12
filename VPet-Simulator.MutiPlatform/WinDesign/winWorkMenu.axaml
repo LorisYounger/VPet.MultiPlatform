@@ -177,10 +177,6 @@
                     </Grid>
                 </Grid>
                 <Grid x:Name="gdSchedule">
-                    <Label HorizontalAlignment="Right" VerticalAlignment="Top" Background="{x:Null}" Content="&#xEE59;"
-                            FontFamily="{StaticResource RemixIcon}" Cursor="Hand"
-                            Foreground="{DynamicResource PrimaryDarker}" FontSize="18" ToolTip.Tip="{ll:Str 'i_schedulenote'}"
-                            PointerPressed="Label_MouseDown" />
                     <!-- 跨平台: pu:TabControlHelper.Items* 换成 ItemContainerTheme (StandardTabItemStyle) -->
                     <TabControl Background="Transparent" BorderThickness="0" Foreground="{DynamicResource PrimaryText}"
                             SelectedIndex="0">
@@ -749,6 +745,9 @@
                             </Grid>
                         </TabItem>
                     </TabControl>
+                    <Label x:Name="ScheduleHelp" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Content="&#xEE59;"
+                            FontFamily="{StaticResource RemixIcon}" Cursor="Hand"
+                            Foreground="{DynamicResource PrimaryDarker}" FontSize="18" ToolTip.Tip="{ll:Str 'i_schedulenote'}" />
                     <Label x:Name="blockTask" Content="{ll:Str '日程表将在15级开放'}"
                             Background="{DynamicResource DARKPrimaryTransA}"
                             Foreground="{DynamicResource DARKPrimaryText}" FontSize="36" FontWeight="Bold" Margin="-15"

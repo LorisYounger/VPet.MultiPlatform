@@ -4,7 +4,7 @@
         xmlns:local="using:VPet_Simulator.MutiPlatform.WinDesign.Gallery"
         xmlns:ll="using:VPet_Simulator.Core.MutiPlatform.Localization"
         xmlns:shell="using:VPet_Simulator.Core.MutiPlatform.Display.Shell" Height="160"
-        Width="185" Margin="0,0,10,10" x:Name="This" Loaded="this_Loaded">
+        Width="185" Margin="0,0,10,10" x:Name="This">
     <!-- 跨平台: 根元素的 x:Name 不能叫 this (会生成同名字段), 改成 This -->
     <Border Background="White">
         <Grid Margin="7">

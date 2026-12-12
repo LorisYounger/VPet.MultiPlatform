@@ -46,11 +46,6 @@ namespace VPet_Simulator.MutiPlatform.WinDesign.Gallery
             Photo.IsStar = tbStar.IsChecked == true;
         }
 
-        private void this_Loaded(object? sender, RoutedEventArgs e)
-        {
-            displayimage.Source =
-                Photo.ConvertToThumbnail(Photo.GetImage(mw),
-               (int)(bbd.Bounds.Width * 2), (int)(bbd.Bounds.Height * 2));
-        }
+        internal Image Thumbnail => displayimage;
     }
 }

@@ -429,35 +429,34 @@ public partial class MainWindow
     /// <param name="item">物品</param>
     public void TakeItem(Food item)
     {
-        //吃腻度的算式在共享后端里
         Main.LastInteractionTime = DateTime.Now;
         LastTakeItemTime = DateTime.Now;
         DateTime now = DateTime.Now;
         var buytime = GameSavesData[FeedingRules.BuyTimeLineName];
         double eattimes = FeedingRules.RemainingBoredom(buytime.GetDateTime(item.Name, now), now);
-        double eatuseps = FeedingRules.Effectiveness(eattimes, item.Type == Food.FoodType.Gift);
-        //开始加点
-        AddEffect(item.Buff, item.BuffTime, item.Type.ToString().Translate() + ' ' + item.TranslateName);
+        var (survival, growth) = item.GetEatRates(eattimes);
+        //结算Buff（持续时间按成长喜好度衰减）
+        AddEffect(item.Buff, (int)Math.Round(item.BuffTime * growth), item.Type.ToString().Translate() + ' ' + item.TranslateName);
+        //开始加点：正属性按生存/成长两档喜好度与 Buff 倍率结算，负属性保留原值；延迟补充部分只在这里计算一次倍率。
         var multipliers = Buff.GetAttributeMultipliers(PetActivity.TakeItem);
-            var save = Core.Save!;
-            // 食物的负属性保留原值，不参与获取类 Buff；延迟补充部分只在这里计算一次倍率。
-            save.Exp += item.Exp * eatuseps * (item.Exp > 0 ? multipliers.Experience : 1);
-            var strength = item.Strength / 2 * eatuseps * (item.Strength > 0 ? multipliers.Strength : 1);
-            save.StrengthChange(strength);
-            save.StoreStrength += strength;
-            var food = item.StrengthFood / 2 * eatuseps * (item.StrengthFood > 0 ? multipliers.Food : 1);
-            save.StrengthChangeFood(food);
-            save.StoreStrengthFood += food;
-            var drink = item.StrengthDrink / 2 * eatuseps * (item.StrengthDrink > 0 ? multipliers.Drink : 1);
-            save.StrengthChangeDrink(drink);
-            save.StoreStrengthDrink += drink;
-            save.FeelingChange(item.Feeling * eatuseps * (item.Feeling > 0 ? multipliers.Feeling : 1));
-            save.Health += item.Health * eatuseps * (item.Health > 0 ? multipliers.Health : 1);
-            save.Likability += item.Likability * eatuseps * (item.Likability > 0 ? multipliers.Likability : 1);
-
+        var save = Core.Save!;
+        // 开启 HashCheck 时免费商品不增加经验值（保留负数经验）。
+        var exp = HashCheck && item.Price <= 0 && item.Exp > 0 ? 0 : item.Exp;
+        save.Exp += exp * (exp > 0 ? growth * multipliers.Experience : 1);
+        var strength = item.Strength / 2 * (item.Strength > 0 ? survival * multipliers.Strength : 1);
+        save.StrengthChange(strength);
+        save.StoreStrength += strength;
+        var food = item.StrengthFood / 2 * (item.StrengthFood > 0 ? survival * multipliers.Food : 1);
+        save.StrengthChangeFood(food);
+        save.StoreStrengthFood += food;
+        var drink = item.StrengthDrink / 2 * (item.StrengthDrink > 0 ? survival * multipliers.Drink : 1);
+        save.StrengthChangeDrink(drink);
+        save.StoreStrengthDrink += drink;
+        save.FeelingChange(item.Feeling * (item.Feeling > 0 ? growth * multipliers.Feeling : 1));
+        save.Health += item.Health * (item.Health > 0 ? survival * multipliers.Health : 1);
+        save.Likability += item.Likability * (item.Likability > 0 ? growth * multipliers.Likability : 1);
         //吃腻了
-        eattimes += FeedingRules.AddedBoredom(item.Likability, item.Feeling);
-        buytime.SetDateTime(item.Name, now.AddHours(eattimes));
+        buytime.SetDateTime(item.Name, now.AddHours(eattimes + item.EatCooldownStep));
         //通知
         item.LoadEatTimeSource(this);
         item.NotifyOfPropertyChange("Description");
@@ -472,7 +471,7 @@ public partial class MainWindow
         if (spend != null)
             GameSavesData.Statistics[(gdbe)spend] += item.Price;
         if (item.Type == Food.FoodType.Drug)
-            GameSavesData.Statistics[(gdbe)FeedingRules.DrugExpStat] += item.Exp;
+            GameSavesData.Statistics[(gdbe)FeedingRules.DrugExpStat] += exp;
         else if (item.Type == Food.FoodType.Gift)
             GameSavesData.Statistics[(gdbe)FeedingRules.GiftLikeStat] += item.Likability;
 
@@ -1742,6 +1741,10 @@ public partial class MainWindow
             authKeyLock.Release();
         }
     }
+
+    public IReadOnlyList<ulong> GetSteamFriendIds() =>
+        IsSteamUser ? SteamFriends.GetFriends().Select(f => f.Id.Value).ToArray() : [];
+
     public static object LogsLock = new object();
     private void ActivityLogs_WriteFile(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs? e)
     {

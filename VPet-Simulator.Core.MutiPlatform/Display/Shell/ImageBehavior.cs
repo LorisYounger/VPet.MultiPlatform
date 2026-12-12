@@ -16,7 +16,7 @@ namespace VPet_Simulator.Core.MutiPlatform.Display.Shell;
 /// </summary>
 /// 跨平台: Windows 版靠 WpfAnimatedGif 包 (ImageBehavior.SetAnimatedSource(image, bitmapImage)) 播 GIF, Avalonia 的 Image 只画静图,
 /// 这里用 SkiaSharp 的 SKCodec 把每一帧解出来, 由 ImageBehavior 按各帧的时长轮着换 Image.Source. 不是动图的文件就只有一帧.
-public sealed class AnimatedBitmap
+public sealed class AnimatedBitmap : IDisposable
 {
     /// <summary>
     /// 各帧
@@ -31,8 +31,11 @@ public sealed class AnimatedBitmap
     /// </summary>
     public Bitmap First => Frames[0];
 
-    private AnimatedBitmap(IReadOnlyList<Bitmap> frames, IReadOnlyList<int> durations)
+    private readonly bool ownsFrames;
+
+    private AnimatedBitmap(IReadOnlyList<Bitmap> frames, IReadOnlyList<int> durations, bool ownsFrames = true)
     {
+        this.ownsFrames = ownsFrames;
         Frames = frames;
         Durations = durations;
     }
@@ -86,7 +89,15 @@ public sealed class AnimatedBitmap
     /// <summary>
     /// 静图也包成这个类型, 好让调用处一律走 ImageBehavior
     /// </summary>
-    public static AnimatedBitmap FromBitmap(Bitmap bitmap) => new AnimatedBitmap(new[] { bitmap }, new[] { 0 });
+    public static AnimatedBitmap FromBitmap(Bitmap bitmap) => new AnimatedBitmap([bitmap], [0], ownsFrames: false);
+
+    public void Dispose()
+    {
+        // FromBitmap 包装的占位图由资源缓存管理。
+        if (ownsFrames)
+            foreach (var frame in Frames)
+                frame.Dispose();
+    }
 }
 
 /// <summary>
@@ -99,15 +110,15 @@ public static class ImageBehavior
     /// <summary>
     /// 给 Image 设一张会动的图 (UI 线程调用); 再设一次会停掉上一张
     /// </summary>
-    public static void SetAnimatedSource(Image image, AnimatedBitmap source)
+    public static void SetAnimatedSource(Image image, AnimatedBitmap? source)
     {
         if (timers.TryGetValue(image, out var old))
         {
             old.Stop();
             timers.Remove(image);
         }
-        image.Source = source.First;
-        if (source.Frames.Count <= 1)
+        image.Source = source?.First;
+        if (source == null || source.Frames.Count <= 1)
             return;
         int index = 0;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(source.Durations[0]) };

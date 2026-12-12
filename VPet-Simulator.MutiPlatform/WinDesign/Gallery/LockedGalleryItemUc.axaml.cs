@@ -70,20 +70,13 @@ namespace VPet_Simulator.MutiPlatform.WinDesign.Gallery
 
             mw.GameSavesData.GameSave.Money -= Photo.UnlockAble.SellPrice;
             Photo.Unlock(mw);
-            var i = mw.winGallery!.AutoUniformGridImages.Children.IndexOf(this);
-            mw.winGallery.AutoUniformGridImages.Children.Remove(this);
-            mw.winGallery.AutoUniformGridImages.Children.Insert(i, new UnLockedGalleryItemUc(Photo, mw));
+            mw.winGallery!.ShowUnlocked(this, Photo);
             mw.winGallery.Toast(
             message: "已解锁".Translate() + " " + Photo.TranslateName,
             icon: MessageBoxIcon.Info
             );
         }
 
-        private void this_Loaded(object? sender, RoutedEventArgs e)
-        {
-            displayimage.Source = Photo.ConvertToGrayScale(
-                Photo.ConvertToThumbnail(Photo.GetImage(mw),
-               (int)(bbd.Bounds.Width * 2), (int)(bbd.Bounds.Height * 2)));
-        }
+        internal Image Thumbnail => displayimage;
     }
 }

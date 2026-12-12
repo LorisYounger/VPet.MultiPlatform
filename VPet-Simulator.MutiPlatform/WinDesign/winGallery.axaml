@@ -8,7 +8,7 @@
         Width="{ll:Dbe GalleryWidth_1000, DefValue=1000}" FontSize="14" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource PrimaryLighter}" CaptionHeight="45"
         CaptionBackground="{DynamicResource DARKPrimary}" CaptionForeground="#FFFFFF"
-        Icon="avares://VPet-Simulator.MutiPlatform/Res/Gallery.png" CaptionShadowColor="{DynamicResource ShadowColor}" Closing="Window_Closed">
+        Icon="avares://VPet-Simulator.MutiPlatform/Res/Gallery.png" CaptionShadowColor="{DynamicResource ShadowColor}" Closed="Window_Closed">
     <!-- 跨平台: 标签样式拆成两份同样观感的 ControlTheme —— ToggleButton 给上面四个开关, ListBoxItem 给下面的标签组
          (pu:ToggleButtonGroup 换成多选的 ListBox, 选中即勾选); pu:ToggleButtonHelper.* 换成伪类样式 -->
     <Window.Resources>

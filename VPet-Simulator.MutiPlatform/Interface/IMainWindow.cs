@@ -235,6 +235,17 @@ namespace VPet_Simulator.Windows.Interface
         /// </summary>
         /// <param name="forceRefresh">为 true 时释放并重新申请票证</param>
         Task<string> GenerateAuthKey(bool forceRefresh = false);
+
+        /// <summary>
+        /// 获取当前 Steam 账号的好友 SteamID64 列表；非 Steam 用户返回空集合
+        /// </summary>
+        IReadOnlyList<ulong> GetSteamFriendIds();
+
+        /// <summary>
+        /// 事件:购买或使用物品
+        /// </summary>
+        event Action<Food, int, string>? Event_TakeItemHandle;
+
         Buff Buff { get; }
         List<Buff.Effect> BuffEffects { get; }
         PetActivity Activity { get; }

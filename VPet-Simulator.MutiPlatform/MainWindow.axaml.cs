@@ -833,7 +833,12 @@ public partial class MainWindow : Window
             }
 
         LoadDIY();
-        Foods.ForEach(item => item.LoadImageSource(this));
+        foreach (var item in Foods)
+        {
+            if (HashCheck && item.Price <= 0 && item.Exp > 0)
+                item.Exp = 0;
+            item.LoadImageSource(this);
+        }
         Photos.ForEach(item => item.LoadUserInfo(this));
 
 

@@ -2,6 +2,7 @@
 //这几处是 WPF 的东西, 这里用 Avalonia 的 Bitmap 与 SkiaSharp 做; 解压、另存为、解锁记录逐行相同.
 using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using LinePutScript;
 using LinePutScript.Localization;
 using SkiaSharp;
@@ -20,62 +21,33 @@ namespace VPet_Simulator.Windows.Interface;
 /// 解锁条件、标签、存档里的解锁记录都在共享源码那一半.
 public partial class Photo
 {
-    /// <summary>
-    /// 创建缩略图 (以最小的为准)
-    /// </summary>
-    /// <param name="originalImage">原图</param>
-    /// <param name="width">长度</param>
-    /// <param name="height">高度</param>
-    /// <returns></returns>
-    public static Bitmap ConvertToThumbnail(Bitmap originalImage, int width, int height)
+    public string? ResolveZipPath(IMainWindow imw) =>
+        imw.FileSources.FindSource(Zip + ".zlps") ?? imw.FileSources.FindSource(Zip + ".zip");
+
+    /// <summary>优先用解码器支持的缩放尺寸，再一次绘制完成等比缩放和可选灰度转换。</summary>
+    public static Bitmap DecodeThumbnail(Stream stream, int maxWidth, int maxHeight, bool grayScale = false)
     {
-        if (originalImage.PixelSize.Width < width && originalImage.PixelSize.Height < height
-            || width == 0
-            || height == 0)
-        {
-            return originalImage;
-        }
-        // 计算缩放比例
-        double scaleX = (double)width / originalImage.PixelSize.Width;
-        double scaleY = (double)height / originalImage.PixelSize.Height;
-        double scale = Math.Min(scaleX, scaleY); // 选择较小的比例以保持纵横比
-
-        // 计算缩放后的尺寸
-        int scaledWidth = (int)(originalImage.PixelSize.Width * scale);
-        int scaledHeight = (int)(originalImage.PixelSize.Height * scale);
-
-        return originalImage.CreateScaledBitmap(new Avalonia.PixelSize(Math.Max(1, scaledWidth), Math.Max(1, scaledHeight)));
-    }
-
-    /// <summary>
-    /// 创建灰度图 (未解锁)
-    /// </summary>
-    /// <param name="originalImage">原图</param>
-    /// <returns></returns>
-    public static Bitmap ConvertToGrayScale(Bitmap originalImage)
-    {
-        //Avalonia 的 Bitmap 不给逐像素访问, 绕道 SkiaSharp: 编码成 PNG 再解出来改
-        using var stream = new MemoryStream();
-        originalImage.Save(stream);
-        stream.Position = 0;
-        using var skia = SKBitmap.Decode(stream);
-        int width = skia.Width;
-        int height = skia.Height;
-        using var gray = new SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
-        for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-            {
-                var c = skia.GetPixel(x, y);
-                // 计算灰度值
-                byte g = (byte)((c.Red + c.Green + c.Blue) / 3); // 可以使用其他公式来计算灰度
-                gray.SetPixel(x, y, new SKColor(g, g, g, c.Alpha));
-            }
-        using var image = SKImage.FromBitmap(gray);
-        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
-        using var output = new MemoryStream();
-        data.SaveTo(output);
-        output.Position = 0;
-        return new Bitmap(output);
+        using var codec = SKCodec.Create(stream) ?? throw new InvalidDataException();
+        var info = codec.Info;
+        var scale = Math.Min(1f, Math.Min((float)maxWidth / info.Width, (float)maxHeight / info.Height));
+        var size = codec.GetScaledDimensions(scale);
+        using var decoded = SKBitmap.Decode(codec, new SKImageInfo(size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Premul))
+            ?? throw new InvalidDataException();
+        int width = Math.Max(1, (int)Math.Round(info.Width * scale));
+        int height = Math.Max(1, (int)Math.Round(info.Height * scale));
+        using var thumbnail = new SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(thumbnail);
+        using var image = SKImage.FromBitmap(decoded);
+        const float g = 1f / 3;
+        using var filter = grayScale ? SKColorFilter.CreateColorMatrix([
+            g, g, g, 0, 0,
+            g, g, g, 0, 0,
+            g, g, g, 0, 0,
+            0, 0, 0, 1, 0]) : null;
+        using var paint = new SKPaint { ColorFilter = filter, BlendMode = SKBlendMode.Src };
+        canvas.DrawImage(image, new SKRect(0, 0, width, height), new SKSamplingOptions(SKFilterMode.Linear), paint);
+        return new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Premul, thumbnail.GetPixels(),
+            new Avalonia.PixelSize(width, height), new Avalonia.Vector(96, 96), thumbnail.RowBytes);
     }
 
     /// <summary>
@@ -86,11 +58,7 @@ public partial class Photo
     public Bitmap? LoadImage(IMainWindow imw)
     {
         //解压zip
-        string? zippath = imw.FileSources.FindSource(Zip + ".zlps");
-        if (zippath == null)
-        {
-            zippath = imw.FileSources.FindSource(Zip + ".zip");
-        }
+        string? zippath = ResolveZipPath(imw);
         if (zippath == null)
         {
             return null;
@@ -128,11 +96,7 @@ public partial class Photo
     public AnimatedBitmap GetGifImage(IMainWindow imw)
     {
         // 解压zip
-        string? zippath = imw.FileSources.FindSource(Zip + ".zlps");
-        if (zippath == null)
-        {
-            zippath = imw.FileSources.FindSource(Zip + ".zip");
-        }
+        string? zippath = ResolveZipPath(imw);
         if (zippath == null)
         {
             return AnimatedBitmap.FromBitmap(ImageResources.NewSafeBitmapImage(ImageResources.ErrorImage));
@@ -162,11 +126,7 @@ public partial class Photo
     public void SaveAs(IMainWindow imw, string filepath)
     {
         //解压zip
-        string? zippath = imw.FileSources.FindSource(Zip + ".zlps");
-        if (zippath == null)
-        {
-            zippath = imw.FileSources.FindSource(Zip + ".zip");
-        }
+        string? zippath = ResolveZipPath(imw);
         if (zippath == null)
         {
             return;
@@ -202,11 +162,7 @@ public partial class Photo
     public bool CopyImageToClipboard(IMainWindow imw)
     {
         // 解压zip
-        string? zippath = imw.FileSources.FindSource(Zip + ".zlps");
-        if (zippath == null)
-        {
-            zippath = imw.FileSources.FindSource(Zip + ".zip");
-        }
+        string? zippath = ResolveZipPath(imw);
         if (zippath == null)
         {
             return false;
