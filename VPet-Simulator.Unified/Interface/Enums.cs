@@ -1,7 +1,7 @@
 namespace VPet_Simulator.Unified.Interface;
 
 // 例如，两个宿主都编译主库的 IGameSave.cs。Windows 将 IGameSave.ModeType 编入
-// VPet-Simulator.Core.dll，跨平台将它编入 VPet_Simulator.Core.Base.dll。
+// VPet-Simulator.Core.dll，跨平台将它编入 VPet-Simulator.Core.Base.dll。
 // 插件使用 VPet-Simulator.Unified.dll 中的 PetModeType，同一份插件 DLL 就能读写两端的 Save.Mode。
 // 宿主按数值转换。下面前七个枚举目前手写，修改对应原枚举时要核对成员名和数值。
 // 最后的 PetTextKind 用来选择宿主的四个文本集合，是 Unified 自己定义的分类。

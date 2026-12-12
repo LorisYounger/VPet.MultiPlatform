@@ -4,7 +4,7 @@
   xmlns:shell="using:VPet_Simulator.Core.MutiPlatform.Display.Shell">
   <!-- 功能窗口共用的样式和 VPetWindow 标题栏模板。 -->
   <ResourceDictionary.MergedDictionaries>
-    <ResourceInclude Source="avares://VPet_Simulator.Core.MutiPlatform/Display/basestyle.axaml" />
+    <ResourceInclude Source="avares://VPet-Simulator.Core.MutiPlatform/Display/basestyle.axaml" />
   </ResourceDictionary.MergedDictionaries>
 
   <!-- 标题栏按钮: 字符图标, 悬停不变色 (BaseWindowXStyle 里 HoverBackground 是 null) -->

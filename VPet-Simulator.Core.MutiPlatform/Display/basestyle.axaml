@@ -3,7 +3,7 @@
         xmlns:shell="using:VPet_Simulator.Core.MutiPlatform.Display.Shell">
     <!-- 控件沿用 Windows 版的样式键，在 AXAML 中通过 Theme 引用。 -->
     <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="avares://VPet_Simulator.Core.MutiPlatform/Display/Theme.axaml" />
+        <ResourceInclude Source="avares://VPet-Simulator.Core.MutiPlatform/Display/Theme.axaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <!--

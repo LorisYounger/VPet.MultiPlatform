@@ -71,7 +71,7 @@
                     <FontFamily x:Key="VPetFont">$Default</FontFamily>
                     <FontFamily x:Key="RemixIcon">avares://VPet-Simulator.MutiPlatform/Res/remixicon.ttf#remixicon</FontFamily>
                 </ResourceDictionary>
-                <ResourceInclude Source="avares://VPet_Simulator.Core.MutiPlatform/Display/ResourceStyle.axaml" />
+                <ResourceInclude Source="avares://VPet-Simulator.Core.MutiPlatform/Display/ResourceStyle.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

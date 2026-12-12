@@ -1,5 +1,5 @@
 <Border xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ll="clr-namespace:VPet_Simulator.Core.MutiPlatform.Localization;assembly=VPet_Simulator.Core.MutiPlatform"
+        xmlns:ll="clr-namespace:VPet_Simulator.Core.MutiPlatform.Localization;assembly=VPet-Simulator.Core.MutiPlatform"
         x:Class="VPet_Simulator.MutiPlatform.BuffViewer" Width="420" MaxHeight="640"
         Background="{DynamicResource DARKPrimaryText}" BorderBrush="{DynamicResource DARKPrimaryDark}"
         BorderThickness="1" CornerRadius="12" Padding="18,15,18,12">

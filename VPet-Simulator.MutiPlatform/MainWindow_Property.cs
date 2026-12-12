@@ -26,10 +26,6 @@ public partial class MainWindow : IMainWindow
     /// <summary>
     /// 版本号
     /// </summary>
-    public int version { get; } = 12101;
-    /// <summary>
-    /// 版本号
-    /// </summary>
     public string Version => $"{version / 10000}.{version % 10000 / 100}.{version % 100:00}";
     /// <summary>
     /// Steam用户ID

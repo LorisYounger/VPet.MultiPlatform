@@ -70,6 +70,7 @@
 	</ItemGroup>
 
   <ItemGroup>
+    <UpToDateCheckInput Include="$(VPetRoot)/VPet-Simulator.Windows/MainWindow_Property.cs" />
     <Compile Include="$(VPetRoot)/VPet-Simulator.Windows/Function/UnifiedItemRegistry.Registration.cs" Link="Function/UnifiedItemRegistry.Registration.cs" />
     <Compile Include="$(VPetRoot)/VPet-Simulator.Windows/Function/UnifiedMPHost.cs" Link="Function/UnifiedMPHost.cs" />
     <Compile Include="$(VPetRoot)/VPet-Simulator.Windows/Function/UnifiedPluginHost.Wrappers.cs" Link="Function/UnifiedPluginHost.Wrappers.cs" />
@@ -80,6 +81,19 @@
     <Content Include="Lib/osslsigncode/notices/**/*" Link="tools/osslsigncode/notices/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Lib/osslsigncode/sources/**/*" Link="tools/osslsigncode/sources/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- 与本次构建使用的本体源码保持一致。首次构建时须等 Core.Base 检出子模块。 -->
+  <Target Name="GenerateGameVersion" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_GameVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(VPetRoot)/VPet-Simulator.Windows/MainWindow_Property.cs')), '(?m)^\s*public int version\s*\{\s*get;\s*\}\s*=\s*([0-9]+)\s*;').Groups[1].Value)</_GameVersion>
+    </PropertyGroup>
+    <Error Condition="'$(_GameVersion)' == ''" Text="无法从本体 MainWindow_Property.cs 读取游戏版本号。" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)GameVersion.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="namespace VPet_Simulator.MutiPlatform { public partial class MainWindow { public int version => $(_GameVersion)%3B } }" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)GameVersion.g.cs" />
+    </ItemGroup>
+  </Target>
 
   <!-- 首次构建时，Core.Base 会先检出子模块，因此在收集输出文件时再枚举官方 MOD。 -->
   <Target Name="IncludeOfficialMod" BeforeTargets="GetCopyToOutputDirectoryItems;GetCopyToPublishDirectoryItems"
