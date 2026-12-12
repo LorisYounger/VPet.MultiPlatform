@@ -50,7 +50,7 @@ Steam 启动选项填写 `wayland` 即可。该开关只在 Linux 生效，删�
 - 跨工作区开关不可用。在 GNOME 窗口菜单中选择“始终位于可见工作区”；自动设置需要桌面扩展配合。
 - 聊天框问题 #582 在原生 Wayland 下仍待验证，透明窗口、弹出菜单和输入也需实机检查。
 
-**界面鸣谢。** 「设置 → 关于」沿用 Windows 版的鸣谢名单，其中包括 Panuon.WPF.UI。跨平台版的控件样式由 Avalonia 实现，见 `VPet_Simulator.Core.MutiPlatform/Display/basestyle.axaml`。
+**界面鸣谢。** 「设置 → 关于」沿用 Windows 版的鸣谢名单，其中包括 Panuon.WPF.UI。跨平台版的控件样式由 Avalonia 实现，见 `VPet-Simulator.Core.MutiPlatform/Display/basestyle.axaml`。
 
 **Steam。** 游戏使用 `Lib/Steamworks/2.5.2/net6.0` 下的 Facepunch.Steamworks。Windows 仅支持 x64，使用 `Facepunch.Steamworks.Win64.dll` 和 `steam_api64.dll`。Linux x64 与 macOS 使用 `Facepunch.Steamworks.Posix.dll`，原生库分别为 `libsteam_api.so` 和 `libsteam_api.dylib`。这些原生库来自同版发布包的 `Release/Unity/redistributable_bin`，macOS 库包含 x64 和 arm64 两种架构。
 

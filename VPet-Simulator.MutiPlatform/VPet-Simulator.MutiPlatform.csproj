@@ -52,7 +52,7 @@
 	</Target>
 
 	<ItemGroup>
-		<ProjectReference Include="..\VPet_Simulator.Core.MutiPlatform\VPet_Simulator.Core.MutiPlatform.csproj" />
+		<ProjectReference Include="..\VPet-Simulator.Core.MutiPlatform\VPet-Simulator.Core.MutiPlatform.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

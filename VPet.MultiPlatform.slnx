@@ -1,7 +1,7 @@
 <Solution>
   <Project Path="VPet-Simulator.MutiPlatform/VPet-Simulator.MutiPlatform.csproj" />
   <Project Path="VPet-Simulator.Unified/VPet-Simulator.Unified.csproj" />
-  <Project Path="VPet_Simulator.Core.Base/VPet_Simulator.Core.Base.csproj" />
-  <Project Path="VPet_Simulator.Core.MutiPlatform/VPet_Simulator.Core.MutiPlatform.csproj" />
+  <Project Path="VPet-Simulator.Core.Base/VPet-Simulator.Core.Base.csproj" />
+  <Project Path="VPet-Simulator.Core.MutiPlatform/VPet-Simulator.Core.MutiPlatform.csproj" />
   <Project Path="VPet.Solution.MultiPlatform/VPet.Solution.MultiPlatform.csproj" />
 </Solution>

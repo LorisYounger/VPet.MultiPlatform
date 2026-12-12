@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>VPet_Simulator.Core.MutiPlatform</RootNamespace>
+    <AssemblyName>VPet_Simulator.Core.MutiPlatform</AssemblyName>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -14,12 +15,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\VPet_Simulator.Core.Base\VPet_Simulator.Core.Base.csproj" />
+    <ProjectReference Include="..\VPet-Simulator.Core.Base\VPet-Simulator.Core.Base.csproj" />
     <ProjectReference Include="..\VPet-Simulator.Unified\VPet-Simulator.Unified.csproj" />
   </ItemGroup>
 
   <!-- 两个平台分别编译共享的 internal 数值逻辑。 -->
   <ItemGroup>
-    <Compile Include="..\VPet_Simulator.Core.Base\Logic\**\*.cs" LinkBase="Shared\Logic" />
+    <Compile Include="..\VPet-Simulator.Core.Base\Logic\**\*.cs" LinkBase="Shared\Logic" />
   </ItemGroup>
 </Project>
