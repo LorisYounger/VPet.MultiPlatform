@@ -4,5 +4,4 @@
   <Project Path="VPet_Simulator.Core.Base/VPet_Simulator.Core.Base.csproj" />
   <Project Path="VPet_Simulator.Core.MutiPlatform/VPet_Simulator.Core.MutiPlatform.csproj" />
   <Project Path="VPet.Solution.MultiPlatform/VPet.Solution.MultiPlatform.csproj" />
-  <Project Path="VPet.Solution.MultiPlatform.Desktop/VPet.Solution.MultiPlatform.Desktop.csproj" />
 </Solution>

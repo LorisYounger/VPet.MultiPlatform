@@ -1,11 +1,8 @@
-﻿using System;
 using Avalonia;
 
-namespace VPet.Solution.MultiPlatform.Desktop;
+namespace VPet.Solution.MultiPlatform;
 
-#pragma warning disable S1118
-class Program
-#pragma warning restore S1118
+internal static class Program
 {
     [STAThread]
     public static void Main(string[] args) =>

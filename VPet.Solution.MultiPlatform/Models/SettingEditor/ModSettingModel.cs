@@ -134,12 +134,6 @@ public partial class ModSettingModel : ObservableObjectEx, ISubSettingModel
 
         foreach (var modPath in setting[WorkShopLineName])
         {
-            if (OperatingSystem.IsBrowser())
-            {
-                Mods.Add(new() { Name = Path.GetFileName(modPath.Name), ModPath = modPath.Name });
-                continue;
-            }
-
             var loader = new ModLoader(modPath.Name);
             if (loader.IsSuccesses)
             {

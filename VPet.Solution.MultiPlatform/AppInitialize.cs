@@ -94,13 +94,6 @@ public class DialogManagerX : DialogManager
         if (view is not null)
             return view;
 
-        // 如果是单例视图, 直接返回主视图
-        if (
-            Application.Current?.ApplicationLifetime is ISingleViewApplicationLifetime singleView
-            && singleView.MainView is ContentControl mainView
-        )
-            return AsWrapper(mainView);
-
         // 寻找嵌套视图
         if (
             Application.Current?.ApplicationLifetime
@@ -189,7 +182,6 @@ public static class NativeUtils
             IClassicDesktopStyleApplicationLifetime desktop => desktop.Windows.FirstOrDefault(w =>
                 w.IsActive
             ) ?? desktop.MainWindow,
-            ISingleViewApplicationLifetime singleView => TopLevel.GetTopLevel(singleView.MainView),
             _ => null,
         };
     }
@@ -233,14 +225,11 @@ public static class NativeUtils
             }
         }
 
-        if (OperatingSystem.IsBrowser() || OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
-            return false;
-
         return LaunchWithProcess(target);
     }
 
     /// <summary>
-    /// 跨平台异步打开存储文件或文件夹 (在 Web 端对文件会在新标签页打开文本预览)
+    /// 跨平台异步打开存储文件或文件夹
     /// </summary>
     /// <param name="item">存储文件或文件夹</param>
     /// <returns>是否成功发起打开操作</returns>
@@ -267,27 +256,6 @@ public static class NativeUtils
         if (item.TryGetLocalPath() is { Length: > 0 } localPath)
             return await LaunchAsync(localPath);
 
-        if (
-            OperatingSystem.IsBrowser()
-            && launcher is not null
-            && item is IDialogStorageFile storageFile
-        )
-        {
-            try
-            {
-                var text = await storageFile.ReadAllTextAsync();
-                var dataUri = new Uri(
-                    $"data:text/plain;charset=utf-8,{Uri.EscapeDataString(text)}",
-                    UriKind.Absolute
-                );
-                return await launcher.LaunchUriAsync(dataUri);
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
         return false;
     }
 
@@ -298,9 +266,6 @@ public static class NativeUtils
     public static void RevealInFileExplorer(string? filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))
-            return;
-
-        if (OperatingSystem.IsBrowser() || OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
             return;
 
         try

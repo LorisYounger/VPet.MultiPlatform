@@ -19,7 +19,7 @@ dotnet build
 dotnet run --no-build --project VPet-Simulator.MutiPlatform
 ```
 
-首次构建会从 GitHub 拉取固定版本的 VPet 子模块。宿主编译其中的共享源码，并将官方桌宠资源复制到构建和发布目录的 `mod/0000_core`（约 1 GB）。也可以用 `git clone --recurse-submodules` 在克隆时下载。以后用 `git pull --recurse-submodules` 同步两个仓库。`VPet.MultiPlatform.slnx` 包含 `VPet.Solution.MultiPlatform.Desktop`；`VPet.Solution.MultiPlatform.Android` 和 `VPet.Solution.MultiPlatform.Web` 需在安装对应工作负载后单独构建。
+首次构建会从 GitHub 拉取固定版本的 VPet 子模块。宿主编译其中的共享源码，并将官方桌宠资源复制到构建和发布目录的 `mod/0000_core`（约 1 GB）。也可以用 `git clone --recurse-submodules` 在克隆时下载。以后用 `git pull --recurse-submodules` 同步两个仓库。设置与存档工具已包含在默认构建中，可用 `dotnet run --no-build --project VPet.Solution.MultiPlatform` 启动。
 
 同时开发主库时，可将本仓库克隆到主库根目录下，或传入 `-p:VPetRoot="主库绝对路径"`。这两种布局直接使用本地主库源码。Windows 开发时在构建后运行 `.\VPet-Simulator.MutiPlatform\mklink.bat "主库绝对路径"`，Linux/macOS 在输出目录创建指向主库 `VPet-Simulator.Windows/mod` 的 `mod` 符号链接。更多运行参数见[应用说明](VPet-Simulator.MutiPlatform/README.md)。
 
