@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using System;
 using System.Threading.Tasks;
 
 namespace VPet_Simulator.Core.MutiPlatform.Display.Shell;
@@ -21,11 +23,10 @@ public static class DialogService
     public static Window? DefaultOwner { get; set; }
 
     /// <summary>
-    /// 弹一条不用玩家点的提示
+    /// 显示自动收起的通知，可为正文指定点击操作。
     /// </summary>
     /// <param name="milliseconds">多久之后自动收起</param>
-    /// 对应 Panuon 的 NoticeBox: 它是"说一声就走"的, 不该打断玩家手上的事
-    public static void Notice(string text, string title = "", int milliseconds = 5000, Window? owner = null)
+    public static void Notice(string text, string title = "", int milliseconds = 5000, Window? owner = null, Action? onClick = null)
     {
         Dispatcher.UIThread.Post(async () =>
         {
@@ -37,22 +38,37 @@ public static class DialogService
                 CanResize = false,
                 CaptionButtons = VPetWindow.CaptionButtonsType.Close,
             };
-            window.Content = new TextBlock
+            var message = new TextBlock
             {
                 Text = text,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = 420,
                 Margin = new Thickness(20, 15),
             };
-            var closed = false;
-            window.Closed += (_, _) => closed = true;
+            if (onClick == null)
+                window.Content = message;
+            else
+            {
+                var button = new Button
+                {
+                    Content = message,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Theme = window.FindResource("TextButtonStyle") as ControlTheme,
+                };
+                button.Click += (_, _) =>
+                {
+                    window.Close();
+                    onClick();
+                };
+                window.Content = button;
+            }
             var host = owner ?? DefaultOwner;
             if (host != null)
                 window.Show(host);
             else
                 window.Show();
             await Task.Delay(milliseconds);
-            if (!closed)
+            if (!window.IsClosed)
                 window.Close();
         });
     }

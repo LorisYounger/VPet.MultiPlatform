@@ -1693,17 +1693,13 @@ public partial class MainWindow
         var ps = Photos.FindAll(x => GalleryUnlockRules.ShouldAutoUnlock(
             x.IsUnlock, x.UnlockAble.SellBoth, x.UnlockAble.Check(GameSavesData)));
         if (ps.Count == 0) return;
-        StringBuilder sb = new StringBuilder();
         foreach (Photo p in ps)
-        {
-            sb.Append(", ");
             p.Unlock(this);
-            sb.Append(p.TranslateName);
-        }
-        ActivityLogs.Add(new ActivityLog("photo_unlock", sb.ToString().AsSpan(2).ToString()));
-        Dispatcher.Invoke(() =>
-        NoticeBox.Show(string.Concat(sb.ToString().AsSpan(2), "\n", "以上照片已解锁".Translate()), "新的照片已解锁".Translate()
-        , 5000));
+
+        var names = string.Join(", ", ps.Select(p => p.TranslateName));
+        ActivityLogs.Add(new ActivityLog("photo_unlock", names));
+        DialogService.Notice(names + "\n" + "点击打开照片图库".Translate(), "新的照片已解锁".Translate(),
+            owner: this, onClick: () => ShowGallery(string.Empty));
     }
 
     static readonly SemaphoreSlim authKeyLock = new(1, 1);
@@ -1947,10 +1943,12 @@ public partial class MainWindow
     public void ShowGallery(string? search = null)
     {
         winGallery ??= new winGallery(this);
-        winGallery.Show();
-        if (search == null) winGallery.RefreshList();
-        else winGallery.Search(search);
-        winGallery.Focus();
+        if (winGallery.WindowState == WindowState.Minimized)
+            winGallery.WindowState = WindowState.Normal;
+        if (search != null) winGallery.Search(search);
+        else if (winGallery.IsVisible) winGallery.RefreshList();
+        if (!winGallery.IsVisible) winGallery.Show();
+        winGallery.Activate();
     }
     public void ShowSetting(int page = -1)
     {
