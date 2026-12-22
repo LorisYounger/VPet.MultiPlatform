@@ -1,36 +1,69 @@
 # VPet.MultiPlatform
 
-VPet 的 Avalonia 桌面宿主、[Unified 插件契约](VPet-Simulator.Unified/README.md)和跨平台设置与存档工具 `VPet.Solution.MultiPlatform`。WPF 本体和官方 MOD 由 [VPet 主库](https://github.com/LorisYounger/VPet) 维护。
+简体中文 | [English](./README_en.md)
 
-| 源码基线 | 提交 |
-| --- | --- |
-| 构建所用的 VPet 主库基线 | [VPet 子模块](VPet)指向的提交 |
-| 跨平台初始源码 | `24429d71f81b8433e5136c4de4d368ef08dde928` |
-| `VPet.Solution.MultiPlatform` 移植基线 | `97ef3447927b29629198c4039b2490038b32c739` |
+虚拟桌宠模拟器（VPet）的跨平台版本，基于 Avalonia 实现，支持 Windows、Linux 和 macOS。
 
-## 构建和运行
+游戏详细介绍、玩法说明和动画演示请见 [VPet 本体仓库](https://github.com/LorisYounger/VPet)。WPF 本体与官方基础资源由本体仓库维护，本仓库负责跨平台桌面端、跨平台设置工具以及统一的跨平台代码 MOD 接口。
 
-安装 Git 和 .NET 10 SDK，然后运行：
+获取虚拟桌宠模拟器：[Steam（免费）](https://store.steampowered.com/app/1920960/VPet) | 跨平台代码 MOD 开发包：[NuGet (VPet-Simulator.Unified)](https://www.nuget.org/packages/VPet-Simulator.Unified)
 
-```powershell
+## 跨平台代码 MOD
+
+跨平台版支持通过 `VPet-Simulator.Unified` 编写代码 MOD。只需编译一份 DLL，就能同时加载到支持 Unified 的 Windows 本体和跨平台版中。
+
+* NuGet 开发包：[VPet-Simulator.Unified](https://www.nuget.org/packages/VPet-Simulator.Unified)
+* 编写指南与示例：[VPet-Simulator.Unified/README.md](VPet-Simulator.Unified/README.md)
+
+原有的 Windows 代码 MOD（基于 `MainPlugin` 和 `VPet-Simulator.Windows.Interface`）仅适用于 Windows WPF 本体。
+
+## 软件结构
+
+* **VPet-Simulator.MutiPlatform**：Avalonia 跨平台桌面端主程序，包含主窗体、托盘、联机访客、MOD 管理与各类设置窗口
+* **VPet-Simulator.Core.MutiPlatform**：跨平台桌宠显示与动画核心（Avalonia 控件、PNG/APNG 动画播放、工具栏、消息栏、工作时钟等）
+* **VPet-Simulator.Core.Base**：与界面框架无关的基础核心逻辑与接口定义
+* **VPet-Simulator.Unified**：跨平台代码 MOD 接口包
+* **VPet.Solution.MultiPlatform**：跨平台设置与存档管理工具
+* **VPet**：指向本体仓库的 Git 子模块，构建时复用本体共享源码与官方基础资源（`mod/0000_core`）
+
+## 构建与运行
+
+需要安装 Git 和 .NET 10 SDK：
+
+```bash
 git clone https://github.com/LorisYounger/VPet.MultiPlatform.git
 cd VPet.MultiPlatform
 dotnet build
 dotnet run --no-build --project VPet-Simulator.MutiPlatform
 ```
 
-首次构建会从 GitHub 拉取固定版本的 VPet 子模块。宿主编译其中的共享源码，并将官方桌宠资源复制到构建和发布目录的 `mod/0000_core`（约 1 GB）。也可以用 `git clone --recurse-submodules` 在克隆时下载。以后用 `git pull --recurse-submodules` 同步两个仓库。设置与存档工具已包含在默认构建中，可用 `dotnet run --no-build --project VPet.Solution.MultiPlatform` 启动。
+首次构建会自动拉取 `VPet` 子模块，并将官方桌宠资源复制到输出目录的 `mod/0000_core`（约 1 GB）。也可以在克隆或拉取时加上 `--recurse-submodules` 同步子模块。
 
-同时开发主库时，可将本仓库克隆到主库根目录下，或传入 `-p:VPetRoot="主库绝对路径"`。这两种布局直接使用本地主库源码。Windows 开发时在构建后运行 `.\VPet-Simulator.MutiPlatform\mklink.bat "主库绝对路径"`，Linux/macOS 在输出目录创建指向主库 `VPet-Simulator.Windows/mod` 的 `mod` 符号链接。更多运行参数见[应用说明](VPet-Simulator.MutiPlatform/README.md)。
+设置与存档管理工具包含在默认构建中，可直接运行：
 
-## 跟随主库更新
+```bash
+dotnet run --no-build --project VPet.Solution.MultiPlatform
+```
 
-1. 比较上表主库提交和目标提交。GameSave、IGameSave、IController、IFood、Statistics、PetActivity、工坊验证客户端、Unified 物品注册、访客表适配和插件数据视图（UnifiedPluginHost.Wrappers.cs）直接编译主库版本。主库公开枚举有变化时，由本仓库同步 Unified 和 Avalonia 的对应名称、数值。
-2. 检查变动涉及的宿主实现，重点看两边的 UnifiedPluginHost、CoreMOD、Core 数值逻辑和同名窗口。WPF 有新增界面或规则时，逐项移植到 Avalonia。
-3. 将 `VPet` 子模块检出到目标提交。用独立克隆构建各目标，用同一个 UnifiedPlugin DLL 检查加载、读档和生命周期，再提交更新后的子模块指针。
+更多运行参数、Linux（X11 / Wayland）和 macOS 平台差异及发布命令，见 [跨平台运行说明](VPet-Simulator.MutiPlatform/README.md)。
 
-## Unified NuGet 包
+### 与本地本体仓库联调
 
-Windows 本体通过 NuGet 引用 Unified，跨平台宿主直接引用本仓库的 Unified 工程。
+如果本地已有 VPet 本体仓库并需要同时开发，可将本仓库放在本体仓库根目录下，或在构建时传入 `-p:VPetRoot="本体仓库绝对路径"`，构建会直接使用本地本体源码。
 
-在本仓库根目录运行 `dotnet pack VPet-Simulator.Unified/VPet-Simulator.Unified.csproj -c Release`。给 `bin/Release/net8.0/VPet-Simulator.Unified.dll` 签名后，在同一目录运行 `dotnet pack VPet-Simulator.Unified/VPet-Simulator.Unified.csproj -c Release --no-build -o VPet-Simulator.Unified/bin/Release/signed`，用已签名的 DLL 重新打包。
+构建完成后，将本体的 `VPet-Simulator.Windows/mod` 链接到输出目录即可：
+
+* **Windows**：以管理员身份运行 `.\VPet-Simulator.MutiPlatform\mklink.bat "本体仓库绝对路径"`
+* **Linux / macOS**：在输出目录创建指向本体 `VPet-Simulator.Windows/mod` 的 `mod` 符号链接
+
+## 参与开发与反馈
+
+欢迎参与跨平台版本的开发或提交反馈。计划添加新功能时，请先发 [Issue](https://github.com/LorisYounger/VPet.MultiPlatform/issues) 或[邮件联系](mailto:zoujin.dev@exlb.org)确认方向，以免提交时因不合适造成返工；修复 BUG 可直接提 PR。一般性的功能扩展推荐通过代码插件 MOD 实现。
+
+反馈与交流渠道与本体一致：Steam 商店评论/社区、GitHub Issue、虚拟主播模拟器贴吧、虚拟桌宠模拟器 MODDer 群（907101442）或邮件 [service@exlb.net](mailto:service@exlb.net)。
+
+## 开源协议与版权声明
+
+本仓库代码采用 [Apache License 2.0](LICENSE) 开源协议。
+
+内置的官方桌宠动画与图片资源版权归 [虚拟主播模拟器制作组](https://www.exlb.net/VUP-Simulator) 所有，使用和分发请遵守本体仓库的 [动画版权声明与授权](https://github.com/LorisYounger/VPet#%E5%8A%A8%E7%94%BB%E7%89%88%E6%9D%83%E5%A3%B0%E6%98%8E%E4%B8%8E%E6%8E%88%E6%9D%83)。
