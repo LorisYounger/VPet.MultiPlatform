@@ -1954,6 +1954,11 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
         {
             if (LBHave.SelectedIndex == -1)
                 return;
+            if (LBHave.SelectedIndex >= App.MutiSaves.Count)
+            {
+                LoadMutiUI();
+                return;
+            }
             var str = App.MutiSaves[LBHave.SelectedIndex];
             if (str.EndsWith(")") || App.MainWindows.FirstOrDefault(x => x.PrefixSave.Trim('-') == str) != null)
             {
@@ -1965,7 +1970,7 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
 
         private void btn_mutinew_click(object? sender, RoutedEventArgs e)
         {
-            var savename = TBNew.Text;
+            var savename = TBNew.Text ?? string.Empty;
             foreach (var c in @"()#:|/\?*<>-")
                 if (savename.Contains(c))
                 {
@@ -1989,6 +1994,11 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
         {
             if (LBHave.SelectedIndex == -1)
                 return;
+            if (LBHave.SelectedIndex >= App.MutiSaves.Count)
+            {
+                LoadMutiUI();
+                return;
+            }
             var str = App.MutiSaves[LBHave.SelectedIndex];
             if (str == "默认存档".Translate())
             {
@@ -2017,6 +2027,11 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
         {
             if (LBHave.SelectedIndex == -1)
                 return;
+            if (LBHave.SelectedIndex >= App.MutiSaves.Count)
+            {
+                LoadMutiUI();
+                return;
+            }
             var str = App.MutiSaves[LBHave.SelectedIndex];
             foreach (var sp in new DirectoryInfo(ExtensionValue.BaseDirectory).GetFiles("startup_*"))
             {

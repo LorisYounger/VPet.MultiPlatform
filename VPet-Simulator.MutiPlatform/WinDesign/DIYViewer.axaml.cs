@@ -166,7 +166,7 @@ namespace VPet_Simulator.MutiPlatform
         }
         public Sub ToSub()
         {
-            return new Sub(TextName.Text, TextContent.Text);
+            return new Sub(TextName.Text ?? string.Empty, TextContent.Text ?? string.Empty);
         }
 
         private async void SelectFilePath_Click(object? sender, RoutedEventArgs e)
