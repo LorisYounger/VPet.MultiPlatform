@@ -693,7 +693,7 @@ namespace VPet_Simulator.MutiPlatform
             }
             catch (Exception ex)
             {
-                warning = $"{Path.GetFileName(path)} 读取失败，已使用默认设置。错误信息： {ex.Message}";
+                warning = "{0} 读取失败，已使用默认设置。错误信息： {1}".Translate(Path.GetFileName(path), ex.Message);
                 return new Setting(mw, "") { Prefix = prefix };
             }
         }

@@ -204,7 +204,7 @@ namespace VPet_Simulator.MutiPlatform
                 runUserName.Text = SteamClient.Name;
                 runActivate.Text = "已通过Steam[{0}]激活服务注册".Translate(SteamClient.SteamId.Value.ToString("x").Substring(6));
                 run_BC.Content = "前往 更好买:贡献兑换".Translate();
-                run_VV.Content = "前往 生日会投票 页面".Translate();
+                run_TC.Content = "前往 翻译贡献".Translate();
             }
             else
             {
@@ -1097,7 +1097,7 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
             }
             mods.GameVer = mw.version;
 #if DEMO
-            MessageBoxX.Show("经测试,除正式版均无创意工坊权限,此功能仅作为展示", "特殊版无法上传创意工坊");
+            MessageBoxX.Show("经测试,除正式版均无创意工坊权限,此功能仅作为展示".Translate(), "特殊版无法上传创意工坊".Translate());
 #endif
 
             uint currentAuthorId = SteamClient.SteamId.AccountId;
@@ -2033,7 +2033,7 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
             int playtime;
             try
             {
-                string _url = "https://aiopen.exlb.net/VPet/GetPlayTime?steamid=" + SteamClient.SteamId.Value;
+                string _url = "https://aiopen.vpet.online/VPet/GetPlayTime?steamid=" + SteamClient.SteamId.Value;
 #pragma warning disable SYSLIB0014 // 类型或成员已过时
                 var request = (HttpWebRequest)WebRequest.Create(_url);
 #pragma warning restore SYSLIB0014 // 类型或成员已过时
@@ -2191,10 +2191,10 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
             ExtensionFunction.StartURL($"https://bettercontribution.exlb.net/shop#steamid={mw.SteamID}&checkkey={Uri.EscapeDataString(checkKey)}&lang={LocalizeCore.CurrentCulture}");
         }
 
-        private async void VV_Click(object? sender, RoutedEventArgs e)
+        private async void TC_Click(object? sender, RoutedEventArgs e)
         {
             string checkKey = await mw.GenerateAuthKey();
-            ExtensionFunction.StartURL($"https://vpetvote.exlb.net/#steamid={mw.SteamID}&checkkey={Uri.EscapeDataString(checkKey)}&lang={LocalizeCore.CurrentCulture}");
+            ExtensionFunction.StartURL($"https://TransContribution.exlb.net/#steamid={mw.SteamID}&checkkey={Uri.EscapeDataString(checkKey)}&lang={LocalizeCore.CurrentCulture}");
         }
 
         private void ButtonReLS_Click(object? sender, RoutedEventArgs e)

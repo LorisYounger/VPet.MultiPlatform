@@ -176,6 +176,7 @@ public partial class MainWindow
                     {
                         if (Items[i] is Food food && food.CanUse && food.Visibility && food.Count > 0
                             && food.Health >= minHealth && food.Exp >= -10 && food.Likability >= 0
+                            && !food.IsDebuff
                             && predicate(food))
                             candidates.Add(food);
                     }
@@ -268,7 +269,8 @@ public partial class MainWindow
             var candidates = new List<(Food item, int count)>();
             foreach (var food in Foods)
             {
-                if (food.Type != type || food.Price < 2 || food.Health < minHealth || food.Exp < -10 || food.Likability < 0)
+                if (food.Type != type || food.Price < 2 || food.Health < minHealth || food.Exp < -10 || food.Likability < 0
+                    || food.IsDebuff)
                     continue;
                 var recovery = type switch
                 {
@@ -564,7 +566,7 @@ public partial class MainWindow
         {
             Header = "收藏".Translate(),
         };
-        RefreshWorkStarMenus(WorkStar());
+        RefreshWorkStarMenus();
         toolBar.MenuInteract.Items.Add(WorkStarMenu);
 
         var mod = new MenuItem()
@@ -882,8 +884,9 @@ public partial class MainWindow
         return Math.Clamp(Set["workmenu"].GetInt("double_" + work.Name, 1), 1, maximum);
     }
 
-    internal void RefreshWorkStarMenus(List<GraphHelper.Work> favorites)
+    public List<GraphHelper.Work> RefreshWorkStarMenus()
     {
+        var favorites = WorkStar();
         var toolbar = Main.ToolBar!;
         WorkStarMenu.Items.Clear();
         foreach (var menu in new[] { toolbar.MenuWork, toolbar.MenuStudy, toolbar.MenuPlay })
@@ -918,6 +921,7 @@ public partial class MainWindow
                 category.Items.Add(shortcut);
             }
         }
+        return favorites;
     }
 
     /// <summary>
@@ -1419,7 +1423,7 @@ public partial class MainWindow
         if (LastDiagnosisTime++ < Set.DiagnosisInterval)
             return;//等待间隔
         LastDiagnosisTime = 0;
-        string _url = "https://report.exlb.net/VPET/Report";
+        string _url = "https://report.vpet.online/VPET/Report";
         //参数
         StringBuilder sb = new StringBuilder();
         sb.Append("action=data");
@@ -1588,13 +1592,7 @@ public partial class MainWindow
         }
         Main.CountNomal = 0;
 
-        if (Core.Controller!.EnableFunction && Core.Save!.Strength >= 10 && Core.Save!.Feeling < Core.Save!.FeelingMax)
-        {
-            Core.Save!.StrengthChange(-2);
-            Core.Save!.FeelingChange(1);
-            Core.Save!.Mode = Core.Save!.CalMode();
-            Main.LabelDisplayShowChangeNumber(LocalizeCore.Translate("体力-{0:f0} 心情+{1:f0}"), 2, 1);
-        }
+        Main.ApplyTouchAttributes();
         if (Main.DisplayType.Name == "pinch")
         {
             if (Main.DisplayType.Animat == AnimatType.A_Start)
@@ -1625,6 +1623,11 @@ public partial class MainWindow
     /// </summary>
     private async Task TravelShowAsync(int maxDelayMilliseconds)
     {
+        if (Set["dailydata"][(gint)"everytravel"] == DateTime.Now.DayOfYear)
+        {
+            return;
+        }
+        Set["dailydata"][(gint)"everytravel"] = DateTime.Now.DayOfYear;
         await Task.Delay(Function.Rnd.Next(10000, maxDelayMilliseconds)).ConfigureAwait(false);
         while (CloseConfirm && !Main.IsIdel)
         {
@@ -1634,6 +1637,7 @@ public partial class MainWindow
         {
             return;
         }
+        if (Core?.Save?.Level < 15) return;
         var rt = GetClickText("wanttravel");
         if (rt == null)
         {
@@ -1672,13 +1676,7 @@ public partial class MainWindow
     {
         if (Main.isPress && Main.DisplayType.Name == "pinch" && Main.DisplayType.Animat == AnimatType.B_Loop)
         {
-            if (Core.Controller!.EnableFunction && Core.Save!.Strength >= 10 && Core.Save!.Feeling < Core.Save!.FeelingMax)
-            {
-                Core.Save!.StrengthChange(-2);
-                Core.Save!.FeelingChange(1);
-                Core.Save!.Mode = Core.Save!.CalMode();
-                Main.LabelDisplayShowChangeNumber(LocalizeCore.Translate("体力-{0:f0} 心情+{1:f0}"), 2, 1);
-            }
+            Main.ApplyTouchAttributes();
             Main.Display("pinch", AnimatType.B_Loop, DisplayPinch_loop);
         }
         else
@@ -1710,7 +1708,7 @@ public partial class MainWindow
     /// </summary>
     public async Task<string> GenerateAuthKey(bool forceRefresh = false)
     {
-        if (!IsSteamUser)
+        if (!IsSteamUser || !SteamClient.IsLoggedOn)
             return string.Empty;
 
         await authKeyLock.WaitAsync().ConfigureAwait(false);
@@ -1722,8 +1720,11 @@ public partial class MainWindow
                 authKeyTicket = null;
             }
             // 保留句柄，避免生成后立即 Dispose 导致服务端收到已取消的票证。
-            if (authKeyTicket == null || authKeyTicket.Handle == 0)
+            if (authKeyTicket == null || authKeyTicket.Handle == 0 || authKeyTicket.Data is not { Length: > 0 })
+            {
+                authKeyTicket?.Dispose();
                 authKeyTicket = await SteamUser.GetAuthTicketForWebApiAsync("VPet").ConfigureAwait(false);
+            }
             return authKeyTicket?.Data is { Length: > 0 } data
                 ? Convert.ToHexString(data) : string.Empty;
         }
@@ -1741,31 +1742,76 @@ public partial class MainWindow
     public IReadOnlyList<ulong> GetSteamFriendIds() =>
         IsSteamUser ? SteamFriends.GetFriends().Select(f => f.Id.Value).ToArray() : [];
 
-    public static object LogsLock = new object();
-    private void ActivityLogs_WriteFile(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs? e)
+    public IReadOnlyList<(ulong SteamId, string Name, bool IsPlayingThisGame)> GetSteamFriends() =>
+        IsSteamUser
+            ? SteamFriends.GetFriends().Select(f => (f.Id.Value, f.Name ?? string.Empty, f.IsPlayingThisGame)).ToArray()
+            : [];
+
+    internal event Action<string>? ActivityLogText;
+    private bool logPending;
+
+    private void ActivityLogs_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        if (e != null)
-            if (e.NewItems != null)
+        // InsertItem 已串行通知。只在调试或查看日志时合并一批，空闲时不轮询。
+        if (logPending || e.NewStartingIndex < 0 || (!Set.DeBug && ActivityLogText == null)) return;
+        logPending = true;
+        _ = FlushActivityLogsAsync(e.NewStartingIndex);
+    }
+
+    public static object LogsLock = new object();
+    private async Task FlushActivityLogsAsync(int start)
+    {
+        var display = ActivityLogText;
+        await Task.Delay(200).ConfigureAwait(false);
+        ActivityLog[] logs;
+        lock (ActivityLogs)
+        {
+            logPending = false;
+            int count = ActivityLogs.Count - start;
+            if (count <= 0) return;
+            logs = new ActivityLog[count];
+            for (int i = 0; i < count; i++)
+                logs[i] = ActivityLogs[start + i];
+        }
+        bool debug = Set.DeBug;
+        // 重新打开的面板已加载历史，不能再追加上一次打开时的批次。
+        if (!ReferenceEquals(display, ActivityLogText)) display = null;
+        if (!debug && display == null) return;
+        string text = FormatActivityLogs(logs, debug);
+        if (text.Length == 0) return;
+        display?.Invoke(text);
+        if (!debug) return;
+        try
+        {
+            string logPath = Path.Combine(ExtensionValue.BaseDirectory, $"Logs{PrefixSave}.txt");
+            lock (LogsLock)
             {
-                List<string> sb = new List<string>();
-                foreach (ActivityLog log in e.NewItems)
+                if (File.Exists(logPath) && new FileInfo(logPath).Length > 1024 * 1024)
                 {
-                    sb.Add(log.ToString(Main));
+                    var allLines = File.ReadAllLines(logPath);
+                    if (allLines.Length > 2000)
+                        File.WriteAllLines(logPath, allLines.Skip(allLines.Length - 2000));
                 }
-                string logPath = Path.Combine(ExtensionValue.BaseDirectory, $"Logs{PrefixSave}.txt");
-                lock (LogsLock)
-                {
-                    if (File.Exists(logPath) && new FileInfo(logPath).Length > 1024 * 1024)
-                    {
-                        var allLines = File.ReadAllLines(logPath);
-                        if (allLines.Length > 2000)
-                        {
-                            File.WriteAllLines(logPath, allLines.Skip(allLines.Length - 2000));
-                        }
-                    }
-                    File.AppendAllLines(logPath, sb);
-                }
+                File.AppendAllText(logPath, text + Environment.NewLine);
             }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // 调试日志被占用或不可写时跳过，不影响游戏和存档。
+        }
+    }
+
+    internal string FormatActivityLogs(ActivityLog[] logs, bool debug)
+    {
+        var sb = new StringBuilder();
+        for (int i = 0; i < logs.Length; i++)
+        {
+            var log = logs[i];
+            if (!debug && log.IsDebug) continue;
+            if (sb.Length != 0) sb.Append(Environment.NewLine);
+            sb.Append(log.ToString(Main));
+        }
+        return sb.ToString();
     }
 
 

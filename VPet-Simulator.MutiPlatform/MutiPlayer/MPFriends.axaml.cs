@@ -898,7 +898,7 @@ public partial class MPFriends : Window, IMPFriend
                 tbTalk.PlaceholderText = "和{0}说".Translate(friend.Name);
                 break;
             case 2:
-                tbTalk.PlaceholderText = "和大家说";
+                tbTalk.PlaceholderText = "和大家说".Translate();
                 break;
         }
     }

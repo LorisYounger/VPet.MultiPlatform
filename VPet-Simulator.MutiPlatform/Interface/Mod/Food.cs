@@ -10,6 +10,13 @@ namespace VPet_Simulator.Windows.Interface
     /// 只剩两个要 IMainWindow 的方法: 一个解位图, 一个从存档里读吃腻度.
     public partial class Food
     {
+        public override void LoadSource(IMainWindow imw)
+        {
+            base.LoadSource(imw);
+            if (BuffTime > 0 && !string.IsNullOrWhiteSpace(Buff))
+                CalRealPrice(imw);
+        }
+
         /// <summary>
         /// 加载物品图片
         /// </summary>

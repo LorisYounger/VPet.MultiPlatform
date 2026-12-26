@@ -138,6 +138,10 @@ namespace VPet_Simulator.Windows.Interface
         /// </summary>
         public double RealPrice { get; private set; }
         /// <summary>
+        /// 该食物是否带有负面 Buff
+        /// </summary>
+        public bool IsDebuff { get; set; }
+        /// <summary>
         /// 该食物是否超模
         /// </summary>
         public bool IsOverLoad()
@@ -152,6 +156,7 @@ namespace VPet_Simulator.Windows.Interface
         {
             RealPrice = (Exp / 3 + Strength / 5 + StrengthDrink / 3 + StrengthFood / 2 + Feeling / 6) / 3 + Health + Likability * 10;
             List<string> bufflist = new List<string>();
+            IsDebuff = false;
             if (BuffTime > 0)
             {
                 foreach (var key in Buff.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct())
@@ -161,6 +166,8 @@ namespace VPet_Simulator.Windows.Interface
                     {
                         RealPrice += bf.RealPrice * BuffTime;
                         bufflist.Add(bf.Name.Translate());
+                        if (bf.IsDebuff == true)
+                            IsDebuff = true;
                     }
                 }
             }

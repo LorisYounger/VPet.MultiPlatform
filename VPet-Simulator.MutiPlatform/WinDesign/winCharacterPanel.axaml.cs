@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using LinePutScript;
 using LinePutScript.Localization;
 using Steamworks;
@@ -298,7 +299,8 @@ public sealed class EvaluationSummary
                 if (mw.IsSteamUser)
                     cb_AgreeUpload.IsEnabled = true;
             }
-            Task.Run(Load_Log);
+            tb_log.AttachedToVisualTree += Log_AttachedToVisualTree;
+            tb_log.DetachedFromVisualTree += (_, _) => mw.ActivityLogText -= AppendLog;
         }
 
         private void Statistics_StatisticChanged(Statistics sender, string name, SetObject? value)
@@ -421,6 +423,7 @@ public sealed class EvaluationSummary
         private void WindowX_Closed(object? sender, EventArgs e)
         {
             mw.GameSavesData.Statistics!.StatisticChanged -= Statistics_StatisticChanged;
+            mw.ActivityLogText -= AppendLog;
             mw.Windows.Remove(this);
         }
 
@@ -952,36 +955,28 @@ public sealed class EvaluationSummary
             lb_b_datetime.Content = "Shot on VPet - " + dtp_bdiy.SelectedDate?.DateTime.ToShortDateString();
         }
 
-        private void Load_Log()
+        private async void Log_AttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
         {
-            string text = "";
-            if (mw.Set.DeBug)
-                text = string.Join('\n', mw.ActivityLogs.Select(x => x.ToString(mw.Main)).ToList());
-            else
-                text = string.Join('\n', mw.ActivityLogs.Where(x => x.IsDebug == false).Select(x => x.ToString(mw.Main)).ToList());
-            Dispatcher.UIThread.Invoke(() =>
+            mw.ActivityLogText -= AppendLog;
+            bool debug = mw.Set.DeBug;
+            string text = await Task.Run(() =>
             {
-                tb_log.Text = text;
+                ActivityLog[] history;
+                lock (mw.ActivityLogs)
+                    history = mw.ActivityLogs.ToArray();
+                return mw.FormatActivityLogs(history, debug);
             });
-            mw.ActivityLogs.CollectionChanged += ActivityLogs_CollectionChanged;
+            if (!tb_log.IsAttachedToVisualTree()) return;
+            tb_log.Text = text;
+            mw.ActivityLogText += AppendLog;
         }
 
-        private void ActivityLogs_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs? e)
+        private void AppendLog(string text)
         {
-            Dispatcher.UIThread.Invoke(() =>
+            Dispatcher.UIThread.Post(() =>
             {
-                if (e != null)
-                    if (e.NewItems != null)
-                    {
-                        foreach (ActivityLog log in e.NewItems)
-                        {
-                            if (mw.Set.DeBug || log.IsDebug == false)
-                            {
-                                //跨平台: Avalonia 的 TextBox 没有 AppendText
-                                tb_log.Text += "\n" + log.ToString(mw.Main);
-                            }
-                        }
-                    }
+                if (tb_log.IsAttachedToVisualTree())
+                    tb_log.Text = string.IsNullOrEmpty(tb_log.Text) ? text : tb_log.Text + Environment.NewLine + text;
             });
         }
     }

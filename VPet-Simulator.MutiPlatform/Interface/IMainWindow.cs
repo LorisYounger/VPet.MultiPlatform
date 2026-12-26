@@ -211,6 +211,10 @@ namespace VPet_Simulator.Windows.Interface
         /// </summary>
         List<DirectoryInfo> MODPath { get; }
         /// <summary>
+        /// 刷新工作收藏菜单并返回当前收藏列表。请在 UI 线程调用。
+        /// </summary>
+        List<GraphHelper.Work> RefreshWorkStarMenus();
+        /// <summary>
         /// 日程表
         /// </summary>
         ScheduleTask ScheduleTask { get; }
@@ -240,6 +244,11 @@ namespace VPet_Simulator.Windows.Interface
         /// 获取当前 Steam 账号的好友 SteamID64 列表；非 Steam 用户返回空集合
         /// </summary>
         IReadOnlyList<ulong> GetSteamFriendIds();
+
+        /// <summary>
+        /// 获取当前 Steam 好友的基本信息（SteamID64、昵称、是否正在运行本游戏）；非 Steam 用户返回空集合
+        /// </summary>
+        IReadOnlyList<(ulong SteamId, string Name, bool IsPlayingThisGame)> GetSteamFriends();
 
         /// <summary>
         /// 事件:购买或使用物品

@@ -228,7 +228,7 @@ namespace VPet_Simulator.Windows.Interface
         private readonly IMainWindow mw;
         private PetActivity appliedActivity;
         /// <summary>
-        /// 效果列表；请使用 Add/Update/Remove 方法修改，避免直接操作列表导致结算不正确。
+        /// 使用 Add/Update/Remove 修改。定时器会移除过期效果，跨线程遍历时请锁定此列表。
         /// </summary>
         public List<Effect> Effects { get; }
         private bool isScheduleOn;
@@ -276,8 +276,11 @@ namespace VPet_Simulator.Windows.Interface
         /// </summary>
         public Effect Add(Effect effect)
         {
-            Effects.Add(effect);
-            RebuildModifiers();
+            lock (Effects)
+            {
+                Effects.Add(effect);
+                ApplyModifiersLocked();
+            }
             return effect;
         }
 
@@ -287,55 +290,70 @@ namespace VPet_Simulator.Windows.Interface
         public void Update(List<Effect> values)
         {
             var keys = values.Select(effect => effect.SourceKey).ToHashSet();
-            Effects.RemoveAll(effect => keys.Contains(effect.SourceKey));
-            Effects.AddRange(values);
-            RebuildModifiers();
+            lock (Effects)
+            {
+                Effects.RemoveAll(effect => keys.Contains(effect.SourceKey));
+                Effects.AddRange(values);
+                ApplyModifiersLocked();
+            }
         }
         /// <summary>
         /// 删除指定 SourceKey 的效果
         /// </summary>
         public void Remove(string sourceKey)
         {
-            if (Effects.RemoveAll(effect => effect.SourceKey == sourceKey) > 0)
-                RebuildModifiers();
+            lock (Effects)
+            {
+                if (Effects.RemoveAll(effect => effect.SourceKey == sourceKey) > 0)
+                    ApplyModifiersLocked();
+            }
         }
 
         public bool Remove(Effect effect)
         {
-            bool removed = Effects.Remove(effect);
-            if (removed) RebuildModifiers();
-            return removed;
+            lock (Effects)
+            {
+                if (!Effects.Remove(effect)) return false;
+                ApplyModifiersLocked();
+                return true;
+            }
         }
 
         /// <summary>刷新当前活动的倍率和上限。</summary>
         public void RebuildModifiers()
         {
-            var activity = mw.Activity;
-            appliedActivity = activity;
-            mw.Main.AttributeModifier = GetAttributeMultipliers(activity);
-            var save = mw.GameSavesData.GameSave;
-            var limits = (Strength: 0d, Feeling: 0d);
-            for (int i = 0; i < Effects.Count; i++)
-            {
-                var effect = Effects[i];
-                if (effect.IsExpired || !IsActivityActive(effect.Activity, activity)) continue;
-                limits.Strength += effect.StrengthMax;
-                limits.Feeling += effect.FeelingMax;
-            }
+            lock (Effects)
+                ApplyModifiersLocked();
+        }
+
+        private void ApplyModifiersLocked()
+        {
+            appliedActivity = mw.Activity;
+            mw.Main.AttributeModifier = CalculateModifiers(appliedActivity, out var limits);
             // GameSave 接收百分比调整量，继续沿用其最低 0.5 点与超额属性规则。
-            save.AttributeLimits = (
-                Math.Clamp(1 + limits.Strength, 0.5, MaxMultiplier) - 1,
-                Math.Clamp(1 + limits.Feeling, 0.5, MaxMultiplier) - 1);
+            mw.GameSavesData.GameSave.AttributeLimits = limits;
         }
 
         /// <summary>读取指定活动下的倍率；获取与收益按增减量加算，Cost 连乘，汇总后限制在 0～20。配置方保证倍率有效，不推进时间。</summary>
-        public AttributeModifiers GetAttributeMultipliers(PetActivity activity)
+        public AttributeModifiers GetAttributeMultipliers(PetActivity activity) =>
+            GetAttributeMultipliers(activity, out _);
+
+        /// <summary>读取指定活动下的倍率与上限调整量；获取与收益按增减量加算，Cost 连乘，汇总后限制在有效范围。不推进时间。</summary>
+        public AttributeModifiers GetAttributeMultipliers(PetActivity activity, out (double Strength, double Feeling) limits)
+        {
+            lock (Effects)
+                return CalculateModifiers(activity, out limits);
+        }
+
+        private AttributeModifiers CalculateModifiers(PetActivity activity, out (double Strength, double Feeling) limits)
         {
             var result = new AttributeModifiers();
-            for (int i = 0; i < Effects.Count; i++)
+            limits = default;
+            foreach (var effect in Effects)
             {
-                var effect = Effects[i];
                 if (effect.IsExpired || !IsActivityActive(effect.Activity, activity)) continue;
+                limits.Strength += effect.StrengthMax;
+                limits.Feeling += effect.FeelingMax;
                 result.Strength += effect.Strength - 1;
                 result.Food += effect.Food - 1;
                 result.Drink += effect.Drink - 1;
@@ -365,27 +383,39 @@ namespace VPet_Simulator.Windows.Interface
             result.DrinkCost = Math.Clamp(result.DrinkCost, 0, MaxMultiplier);
             result.FeelingCost = Math.Clamp(result.FeelingCost, 0, MaxMultiplier);
             result.HealthCost = Math.Clamp(result.HealthCost, 0, MaxMultiplier);
+            limits = (
+                Math.Clamp(1 + limits.Strength, 0.5, MaxMultiplier) - 1,
+                Math.Clamp(1 + limits.Feeling, 0.5, MaxMultiplier) - 1);
             return result;
         }
 
         private void OnTime(Main value)
         {
-            if (Effects.RemoveAll(effect => effect.IsExpired) > 0 || appliedActivity != mw.Activity)
-                RebuildModifiers();
+            lock (Effects)
+            {
+                if (mw.Buff != this) return;
+                if (Effects.RemoveAll(effect => effect.IsExpired) > 0 || appliedActivity != mw.Activity)
+                    ApplyModifiersLocked();
+            }
         }
         public void Save()
         {
-            mw.GameSavesData.Data["buff"] = LPSConvert.GetObjectLine<Line_D>(Effects
-                .Where(x => !x.IsExpired && x.EndTime != DateTime.MaxValue)
-                .ToList(), "buff");
+            var data = mw.GameSavesData.Data;
+            List<Effect> saved;
+            lock (Effects)
+                saved = Effects.FindAll(x => !x.IsExpired && x.EndTime != DateTime.MaxValue);
+            data["buff"] = LPSConvert.GetObjectLine<Line_D>(saved, "buff");
         }
         /// <summary>取消定时刷新并清除效果、倍率和上限调整。</summary>
         public void Dispose()
         {
             mw.Main.TimeHandle -= OnTime;
-            Effects.Clear();
-            RebuildModifiers();
-            mw.Main.AttributeModifier = null;
+            lock (Effects)
+            {
+                Effects.Clear();
+                mw.GameSavesData.GameSave.AttributeLimits = default;
+                mw.Main.AttributeModifier = null;
+            }
         }
     }
 }

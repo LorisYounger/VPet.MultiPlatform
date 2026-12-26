@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using VPet_Simulator.Core;
 using VPet_Simulator.Core.MutiPlatform;
 using VPet_Simulator.Core.MutiPlatform.Display;
@@ -205,7 +206,24 @@ public partial class MainWindow : IMainWindow
     /// <summary>
     /// 活动日志
     /// </summary>
-    public ObservableCollection<ActivityLog> ActivityLogs { get; set; } = new ObservableCollection<ActivityLog>();
+    public ObservableCollection<ActivityLog> ActivityLogs { get; set; } = new ActivityLogCollection();
+
+    private sealed class ActivityLogCollection : ObservableCollection<ActivityLog>
+    {
+        protected override void InsertItem(int index, ActivityLog item)
+        {
+            // 日志允许丢失。并发写入或通知重入时跳过，不让游戏操作等待订阅者。
+            if (Monitor.IsEntered(this) || !Monitor.TryEnter(this)) return;
+            try
+            {
+                base.InsertItem(index, item);
+            }
+            finally
+            {
+                Monitor.Exit(this);
+            }
+        }
+    }
 
     // ---- 以下是 IMainWindow 里 Windows 版写在 MainWindow.cs 里的成员 ----
 

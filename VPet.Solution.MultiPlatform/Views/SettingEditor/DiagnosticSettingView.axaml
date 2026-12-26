@@ -18,7 +18,7 @@
       <!-- 自动超模 MOD 优化 -->
       <ui:FASettingsExpander
         Header="{ll:Str 自动超模MOD优化}"
-        Description="{ll:Str '对于超模内容,游戏会自动计算合理价格.&#10;如果未使用任何超模数据,数据菜单栏将会显示图标方便您进行炫耀数据.'}"
+        Description="{ll:Str '对于超模内容,游戏会自动计算合理价格.&#13;如果未使用任何超模数据,数据菜单栏将会显示图标方便您进行炫耀数据.'}"
         IsExpanded="True"
       >
         <ui:FASettingsExpander.IconSource>
@@ -69,12 +69,12 @@
             <TextBlock
               IsVisible="{Binding #Diagnosis.IsChecked}"
               Classes="BodyText"
-              Text="{ll:Str '发送诊断数据:&#10;发送游戏存档, 包括饱腹,状态等各种游戏内数据. 可能会包括该游戏内存和CPU使用情况'}"
+              Text="{ll:Str '发送诊断数据:&#13;发送游戏存档, 包括饱腹,状态等各种游戏内数据. 可能会包括该游戏内存和CPU使用情况'}"
             />
             <TextBlock
               IsVisible="{Binding #Diagnosis.IsChecked, Converter={StaticResource BoolInverter}}"
               Classes="BodyText"
-              Text="{ll:Str '不发送诊断数据:&#10;适用于启用修改器,修改过游戏数据等不符合分析数据条件. 或不希望提供游戏数据的玩家'}"
+              Text="{ll:Str '不发送诊断数据:&#13;适用于启用修改器,修改过游戏数据等不符合分析数据条件. 或不希望提供游戏数据的玩家'}"
             />
           </Grid>
           <ui:FASettingsExpanderItem.Footer>

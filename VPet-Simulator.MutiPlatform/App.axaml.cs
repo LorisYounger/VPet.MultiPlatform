@@ -79,9 +79,8 @@ public partial class App : Application
     private void UnhandledException(Exception e, bool isFatality)
     {
         var expt = e.ToString();
-        if (ErrorReport.Contains(expt))
+        if (!ErrorReport.Add(expt))
             return;//防止重复报错
-        ErrorReport.Add(expt);
         if (expt.Contains("MainWindow.Close") || expt.Contains("System.Windows.Window.DragMove") ||
             expt.Contains("winConsole"))
             return;

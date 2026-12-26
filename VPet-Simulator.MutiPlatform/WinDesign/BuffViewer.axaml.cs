@@ -11,6 +11,7 @@ using Avalonia.Automation;
 using Avalonia.Styling;
 using LinePutScript.Localization;
 using System;
+using System.Collections.Generic;
 using System.Text;
 using VPet_Simulator.Windows.Interface;
 namespace VPet_Simulator.MutiPlatform;
@@ -26,6 +27,7 @@ public partial class BuffViewer : Border, IDisposable
     private readonly DispatcherTimer hoverDelay;
     private readonly DispatcherTimer countdown;
     private bool pinned;
+    private Buff.Effect? efficiency;
     private int category;
     internal Border Entry { get; } = new();
 
@@ -69,7 +71,6 @@ public partial class BuffViewer : Border, IDisposable
         {
             RefreshEntry();
             if (!popup.IsOpen) return;
-            Refresh();
             mw.Main.ToolBar.CloseTimer.Stop();
             mw.Main.ToolBar.closePanelTimer.Stop();
         };
@@ -166,7 +167,7 @@ public partial class BuffViewer : Border, IDisposable
             pinned = true;
             popup.IsLightDismissEnabled = true;
             popup.IsOpen = true;
-            (category == 1 ? BenefitTab : category == 2 ? DebuffTab : category == 3 ? SpecialTab : AllTab).Focus();
+            (category == 1 ? BenefitTab : category == 2 ? DebuffTab : category == 3 ? SpecialTab : category == 4 ? OverviewTab : AllTab).Focus();
         }
     }
 
@@ -184,22 +185,24 @@ public partial class BuffViewer : Border, IDisposable
 
     private void RefreshEntry()
     {
-        var previous = mw.Buff.Effects.Find(effect => effect.SourceKey == "core:efficiency");
+        // 定时器会删除到期效果。入口与详情使用同一次读取，创建控件时不占用列表锁。
+        var effects = mw.Buff.Effects;
+        List<Buff.Effect> visible;
+        lock (effects)
+            visible = effects.FindAll(effect => !effect.IsExpired);
+
+        // 效率已由 FunctionSpend 结算，只在面板展示。
         if (!mw.Main.Core.Controller!.EnableFunction || mw.Main.State != VPet_Simulator.Core.MutiPlatform.Display.Main.WorkingState.Work || mw.Main.NowWork == null || mw.Main.WorkEfficiency == 1)
-        {
-            if (previous != null) mw.Buff.Effects.Remove(previous);
-        }
+            efficiency = null;
         else
         {
             double percent = Math.Round((mw.Main.WorkEfficiency - 1) * 100);
             string description = (percent >= 0
                 ? "{0} 当前状态很好! 工作／学习／娱乐效率提升{1}%"
                 : "{0} 当前状态不佳, 工作／学习／娱乐效率降低{1}%").Translate(mw.Main.Core.Save!.Name, Math.Abs(percent));
-            if (previous?.Description != description)
+            if (efficiency == null || efficiency.Description != description)
             {
-                if (previous != null) mw.Buff.Effects.Remove(previous);
-                // 所有数值保持默认值，实际效率已在 FunctionSpend 中计算
-                mw.Buff.Effects.Add(new Buff.Effect
+                efficiency = new Buff.Effect
                 {
                     SourceKey = "core:efficiency",
                     Name = "状态效率".Translate(),
@@ -208,18 +211,15 @@ public partial class BuffViewer : Border, IDisposable
                     IsDebuff = percent < 0,
                     Icon = percent < 0 ? "\uEC96" : "\uEC8D",
                     Activity = PetActivity.Work | PetActivity.Study | PetActivity.Play
-                });
+                };
             }
+            visible.Add(efficiency);
         }
 
-        int count = 0, iconIndex = 0;
-        for (int i = 0; i < mw.Buff.Effects.Count; i++)
+        int count = visible.Count, iconIndex = 0;
+        for (; iconIndex < count && iconIndex < MaxVisibleEffects; iconIndex++)
         {
-            var effect = mw.Buff.Effects[i];
-            if (effect.IsExpired) continue;
-            count++;
-            if (iconIndex >= MaxVisibleEffects) continue;
-            // 入口无需保存第二份效果列表，直接复用已呈现的控件。
+            var effect = visible[iconIndex];
             TextBlock icon;
             if (iconIndex < icons.Children.Count && ReferenceEquals(((TextBlock)icons.Children[iconIndex]).Tag, effect))
                 icon = (TextBlock)icons.Children[iconIndex];
@@ -230,9 +230,8 @@ public partial class BuffViewer : Border, IDisposable
                 if (iconIndex < icons.Children.Count) icons.Children.RemoveAt(iconIndex);
                 icons.Children.Insert(iconIndex, icon);
             }
-            var brush = (IBrush)this.FindResource(AccentResource(effect));
+            var brush = (IBrush)this.FindResource(AccentResource(effect))!;
             if (icon.Foreground != brush) icon.Foreground = brush;
-            iconIndex++;
         }
         if (count > MaxVisibleEffects)
         {
@@ -250,6 +249,7 @@ public partial class BuffViewer : Border, IDisposable
         Entry.IsVisible = count != 0;
         AutomationProperties.SetName(Entry, "增减益：{0}".Translate(count));
         if (count == 0) popup.IsOpen = false;
+        else if (popup.IsOpen) Refresh(visible);
     }
 
     public void Dispose()
@@ -269,18 +269,17 @@ public partial class BuffViewer : Border, IDisposable
         return active ? "DARKPrimary" : "BuffInactiveBenefit";
     }
 
-    private void Refresh()
+    // 已翻译的日程和插件文本保留原文，不记入未翻译列表。
+    private static string TranslateEffectText(string text) => LocalizeCore.CurrentLPS != null
+        && LocalizeCore.CurrentLPS.Assemblage.TryGetValue(text, out var line) ? line.GetString() : text;
+
+    private void Refresh(List<Buff.Effect> effects)
     {
-        // 已翻译的日程和插件文本保留原文，不记入未翻译列表。
-        string TranslateEffectText(string text) => LocalizeCore.CurrentLPS != null
-            && LocalizeCore.CurrentLPS.Assemblage.TryGetValue(text, out var line) ? line.GetString() : text;
         int rowIndex = 0, benefits = 0, debuffs = 0, special = 0;
         bool finite = false;
         var template = (DataTemplate)Resources["BuffRow"]!;
-        for (int i = 0; i < mw.Buff.Effects.Count; i++)
+        foreach (var effect in effects)
         {
-            var effect = mw.Buff.Effects[i];
-            if (effect.IsExpired) continue;
             if (effect.IsDebuff == true) debuffs++;
             else if (effect.IsDebuff == null) special++;
             else benefits++;
@@ -387,10 +386,9 @@ public partial class BuffViewer : Border, IDisposable
             if (effect.IsExpired)
             {
                 RefreshEntry();
-                if (popup.IsOpen) Refresh();
                 return;
             }
-            if (!row.IsVisible) continue;
+            if (category == 4 || !row.IsVisible) continue;
             string duration;
             if (effect.EndTime == DateTime.MaxValue) duration = "永久".Translate();
             else
@@ -408,15 +406,107 @@ public partial class BuffViewer : Border, IDisposable
 
     private void FilterRows()
     {
+        bool overview = category == 4;
+        Rows.IsVisible = !overview;
+        OverviewRows.IsVisible = overview;
+        if (overview)
+        {
+            int overviewIndex = 0;
+            var template = (DataTemplate)Resources["OverviewRow"]!;
+            void AddOverview(string label, string? value, string accent, string? badgeBackground = null)
+            {
+                Border item;
+                if (overviewIndex < OverviewRows.Children.Count)
+                    item = (Border)OverviewRows.Children[overviewIndex];
+                else
+                {
+                    var built = TemplateContent.Load(template.Content)!;
+                    item = (Border)built.Result;
+                    NameScope.SetNameScope(item, built.NameScope);
+                    OverviewRows.Children.Add(item);
+                }
+                var accentBrush = (IBrush)this.FindResource(accent)!;
+                var accentBar = item.FindControl<Border>("AccentBar")!;
+                if (accentBar.Background != accentBrush) accentBar.Background = accentBrush;
+                var labelText = item.FindControl<TextBlock>("LabelText")!;
+                if (labelText.Text != label) labelText.Text = label;
+                var badge = item.FindControl<Border>("ValueBadge")!;
+                if (value == null) badge.IsVisible = false;
+                else
+                {
+                    badge.IsVisible = true;
+                    var bgBrush = (IBrush)this.FindResource(badgeBackground!)!;
+                    if (badge.Background != bgBrush) badge.Background = bgBrush;
+                    var valueText = item.FindControl<TextBlock>("ValueText")!;
+                    if (valueText.Text != value) valueText.Text = value;
+                    if (valueText.Foreground != accentBrush) valueText.Foreground = accentBrush;
+                }
+                overviewIndex++;
+            }
+            void AddModifier(string name, double value, bool higherIsBetter, bool multiplier = true)
+            {
+                double rounded = Math.Round(value, 4);
+                double baseline = multiplier ? 1 : 0;
+                if (rounded == baseline) return;
+                bool benefit = higherIsBetter ? rounded > baseline : rounded < baseline;
+                string text = multiplier ? "×" + rounded.ToString("G")
+                    : (rounded > 0 ? "+" : "") + rounded.ToString("0.##%");
+                AddOverview(name.Translate(), text,
+                    benefit ? "DARKPrimary" : "BuffDebuff",
+                    benefit ? "DARKPrimaryTrans4" : "BuffDebuffBackground");
+            }
+
+            var modifiers = mw.Buff.GetAttributeMultipliers(mw.Activity, out var limits);
+            AddModifier("体力获取倍率", modifiers.Strength, true);
+            AddModifier("饱腹度获取倍率", modifiers.Food, true);
+            AddModifier("口渴值获取倍率", modifiers.Drink, true);
+            AddModifier("心情获取倍率", modifiers.Feeling, true);
+            AddModifier("健康获取倍率", modifiers.Health, true);
+            AddModifier("体力消耗倍率", modifiers.StrengthCost, false);
+            AddModifier("饱腹度消耗倍率", modifiers.FoodCost, false);
+            AddModifier("口渴值消耗倍率", modifiers.DrinkCost, false);
+            AddModifier("心情消耗倍率", modifiers.FeelingCost, false);
+            AddModifier("健康消耗倍率", modifiers.HealthCost, false);
+            AddModifier("金钱收益倍率", modifiers.Money, true);
+            AddModifier("经验获取倍率", modifiers.Experience, true);
+            AddModifier("好感度获取倍率", modifiers.Likability, true);
+            AddModifier("体力／饱腹度／口渴值上限", limits.Strength, true, false);
+            AddModifier("心情上限", limits.Feeling, true, false);
+            if (efficiency != null)
+                AddModifier("状态效率", Math.Round(mw.Main.WorkEfficiency, 2), true);
+
+            foreach (Expander row in Rows.Children)
+            {
+                var effect = (Buff.Effect)row.DataContext!;
+                if (ReferenceEquals(effect, efficiency) || !mw.Buff.IsActivityActive(effect.Activity)
+                    || string.IsNullOrWhiteSpace(effect.EmptyString)) continue;
+                bool hasValues = effect.Strength != 1 || effect.Food != 1 || effect.Drink != 1 || effect.Feeling != 1 || effect.Health != 1
+                    || effect.StrengthCost != 1 || effect.FoodCost != 1 || effect.DrinkCost != 1 || effect.FeelingCost != 1 || effect.HealthCost != 1
+                    || effect.Money != 1 || effect.Experience != 1 || effect.Likability != 1 || effect.Reward != 1
+                    || effect.StrengthMax != 0 || effect.FeelingMax != 0;
+                if (hasValues) continue;
+                string label = string.IsNullOrWhiteSpace(effect.Name) ? effect.EmptyString
+                    : $"{TranslateEffectText(effect.Name)}：{effect.EmptyString}";
+                AddOverview(label, null, AccentResource(effect));
+            }
+            while (OverviewRows.Children.Count > overviewIndex)
+                OverviewRows.Children.RemoveAt(OverviewRows.Children.Count - 1);
+
+            EmptyText.Text = "当前无生效修改".Translate();
+            EmptyText.IsVisible = overviewIndex == 0;
+            return;
+        }
+
         bool any = false;
         foreach (Expander row in Rows.Children)
         {
-            var effect = (Buff.Effect)row.DataContext;
+            var effect = (Buff.Effect)row.DataContext!;
             int type = effect.IsDebuff == true ? 2 : effect.IsDebuff == null ? 3 : 1;
             bool visible = category == 0 || category == type;
             row.IsVisible = visible;
             any |= visible;
         }
+        EmptyText.Text = "暂无 Buff".Translate();
         EmptyText.IsVisible = !any;
     }
 
@@ -425,6 +515,7 @@ public partial class BuffViewer : Border, IDisposable
         if (sender is not RadioButton { IsChecked: true } button) return;
         category = int.Parse((string)button.Tag!);
         if (!IsInitialized) return;
+        ListScroll.ScrollToHome();
         FilterRows();
         UpdateRemainingTime();
     }

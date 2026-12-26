@@ -85,7 +85,7 @@
         </ui:FASettingsExpanderItem>
         <ui:FASettingsExpanderItem
           Content="{ll:Str '鼠标穿透'}"
-          Description="{ll:Str '鼠标将会穿过桌宠到下方内容,不打扰操作&#10;该选项'}"
+          Description="{ll:Str '鼠标将会穿过桌宠到下方内容,不打扰操作&#13;该选项'}"
         >
           <ui:FASettingsExpanderItem.Footer>
             <ToggleSwitch
@@ -140,7 +140,7 @@
         </ui:FASettingsExpanderItem>
         <ui:FASettingsExpanderItem
           Content="{ll:Str 渲染分辨率}"
-          Description="{ll:Str '桌宠图形渲染的分辨率,越高图形越清晰&#10;但是高分辨率会占用更多内存&#10;重启后生效'}"
+          Description="{ll:Str '桌宠图形渲染的分辨率,越高图形越清晰&#13;但是高分辨率会占用更多内存&#13;重启后生效'}"
         >
           <ui:FASettingsExpanderItem.Footer>
             <NumericUpDown
@@ -214,7 +214,7 @@
         </ui:FASettingsExpanderItem>
         <ui:FASettingsExpanderItem
           Content="{ll:Str 开机启动}"
-          Description="{ll:Str '该游戏随着开机启动该程序&#10;如需卸载游戏&#10;请关闭该选项'}"
+          Description="{ll:Str '该游戏随着开机启动该程序&#13;如需卸载游戏&#13;请关闭该选项'}"
         >
           <ui:FASettingsExpanderItem.Footer>
             <ToggleSwitch

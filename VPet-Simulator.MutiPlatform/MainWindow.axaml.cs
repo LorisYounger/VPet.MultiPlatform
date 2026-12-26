@@ -1287,8 +1287,7 @@ public partial class MainWindow : Window
         {
             travelDlcPhoto.Unlock(this);
         }
-        if (Set.DeBug)
-            ActivityLogs.CollectionChanged += ActivityLogs_WriteFile;
+        ActivityLogs.CollectionChanged += ActivityLogs_CollectionChanged;
 
     }
 
@@ -1824,7 +1823,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBoxX.Show("存档损毁,无法加载该存档\n可能是数据溢出/超模导致的" + '\n' + ex.Message, "存档损毁".Translate());
+            MessageBoxX.Show("存档损毁,无法加载该存档\n可能是数据溢出/超模导致的".Translate() + '\n' + ex.Message, "存档损毁".Translate());
         }
 #endif
         return false;
@@ -1920,7 +1919,7 @@ public partial class MainWindow : Window
     public async Task<string> GetVPetRoom(string action, int fixID = 0, ulong lobbyid = 0)
     {
         var checkkey = await GenerateAuthKey();
-        string RequestURL = $"https://report.exlb.net/VPET/{action}?hoststeamid={SteamID}&fixid={fixID}&lobbyid={lobbyid}&checkkey={Uri.EscapeDataString(checkkey)}";
+        string RequestURL = $"https://report.vpet.online/VPET/{action}?hoststeamid={SteamID}&fixid={fixID}&lobbyid={lobbyid}&checkkey={Uri.EscapeDataString(checkkey)}";
         using System.Net.Http.HttpClient client = new System.Net.Http.HttpClient();
         try
         {

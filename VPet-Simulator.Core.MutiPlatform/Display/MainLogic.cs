@@ -217,6 +217,22 @@ public partial class Main : IPetStatHost
     /// <param name="timePass">过去时间倍率</param>
     public AttributeModifiers? AttributeModifier { get; set; }
 
+    /// <summary>
+    /// 摸头、摸身体和捏脸交互统一计算 Buff 增益与提示
+    /// </summary>
+    public void ApplyTouchAttributes()
+    {
+        var save = Core.Save!;
+        if (!Core.Controller!.EnableFunction || save.Strength < 10 || save.Feeling >= save.FeelingMax) return;
+        double strength = save.Strength, feeling = save.Feeling;
+        save.StrengthChange(-2 * (AttributeModifier?.StrengthCost ?? 1));
+        save.FeelingChange(AttributeModifier?.Feeling ?? 1);
+        save.Mode = save.CalMode();
+        LabelDisplayShowChangeNumber(
+            LocalizeCore.Find("体力-{0:0./id} 心情+{1:0./id}")?.GetString() ?? "体力-{0:0.#} 心情+{1:0.#}",
+            strength - save.Strength, save.Feeling - feeling);
+    }
+
     public void FunctionSpend(double timePass) => PetStatLogic.FunctionSpend(this, timePass);
 
     /// <summary>

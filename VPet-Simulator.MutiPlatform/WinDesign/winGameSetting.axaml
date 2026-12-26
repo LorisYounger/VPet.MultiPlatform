@@ -1105,7 +1105,7 @@
                         <LineBreak />
                         <Run FontSize="12" FontStyle="Italic" Text="{ll:Str '由于游戏暂未开发完毕,该名单并非完整名单.将在正式版完成前修改'}" /><LineBreak /><LineBreak />
                          <InlineUIContainer><HyperlinkButton x:Name="run_BC" Click="BC_Click" Content="" /></InlineUIContainer> <LineBreak />
-                        <InlineUIContainer><HyperlinkButton x:Name="run_VV" Click="VV_Click" Content="" /></InlineUIContainer>
+                        <InlineUIContainer><HyperlinkButton x:Name="run_TC" Click="TC_Click" Content="" /></InlineUIContainer>
                     </TextBlock>
                 </Grid>
             </TabItem>

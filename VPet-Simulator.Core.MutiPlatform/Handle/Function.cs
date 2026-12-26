@@ -3,7 +3,6 @@ using Avalonia.Media;
 using LinePutScript.Converter;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 
 namespace VPet_Simulator.Core.MutiPlatform;
@@ -72,7 +71,7 @@ public static class Function
         public override dynamic ConvertBack(string info) => info.ToLowerInvariant();
     }
 
-    public static double MemoryUsage() => Process.GetCurrentProcess().WorkingSet64 / 1024.0 / 1024.0;
+    public static double MemoryUsage() => Environment.WorkingSet / 1024.0 / 1024.0;
 
     public static double MemoryAvailable()
     {

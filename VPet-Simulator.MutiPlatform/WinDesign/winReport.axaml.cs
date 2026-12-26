@@ -78,7 +78,7 @@ namespace VPet_Simulator.MutiPlatform
 #if DEBUG
             string _url = "http://localhost:5079/VPET/Report";
 #else
-                string _url = "https://report.exlb.net/VPET/Report";
+                string _url = "https://report.vpet.online/VPET/Report";
 #endif
             //参数
             StringBuilder sb = new StringBuilder();

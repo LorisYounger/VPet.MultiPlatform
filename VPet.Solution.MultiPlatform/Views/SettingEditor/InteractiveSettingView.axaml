@@ -23,7 +23,7 @@
         </ui:FASettingsExpander.IconSource>
         <ui:FASettingsExpanderItem
           Content="{ll:Str 启用数据计算}"
-          Description="{ll:Str '启用数据计算,桌宠会有状态变化,需要按时投喂等.&#10;如果嫌麻烦可以关掉'}"
+          Description="{ll:Str '启用数据计算,桌宠会有状态变化,需要按时投喂等.&#13;如果嫌麻烦可以关掉'}"
         >
           <ui:FASettingsExpanderItem.Footer>
             <ToggleSwitch
@@ -67,7 +67,7 @@
         </ui:FASettingsExpanderItem>
         <ui:FASettingsExpanderItem
           Content="{ll:Str '计算间隔(秒)'}"
-          Description="{ll:Str '数据计算和互动计算时间间隔,间隔越短需要互动的频率可能会增加.&#10;间隔越大越不容易打扰到当前工作'}"
+          Description="{ll:Str '数据计算和互动计算时间间隔,间隔越短需要互动的频率可能会增加.&#13;间隔越大越不容易打扰到当前工作'}"
         >
           <ui:FASettingsExpanderItem.Footer>
             <NumericUpDown
@@ -105,7 +105,7 @@
         </ui:FASettingsExpanderItem>
         <ui:FASettingsExpanderItem
           Content="{ll:Str 启用桌宠移动}"
-          Description="{ll:Str '启用移动互动,桌宠会在屏幕上乱动,移动互动概率为普通互动的一半.&#10;如果嫌麻烦可以关掉'}"
+          Description="{ll:Str '启用移动互动,桌宠会在屏幕上乱动,移动互动概率为普通互动的一半.&#13;如果嫌麻烦可以关掉'}"
         >
           <ui:FASettingsExpanderItem.Footer>
             <ToggleSwitch
@@ -129,7 +129,7 @@
         </ui:FASettingsExpanderItem>
         <ui:FASettingsExpanderItem
           Content="{ll:Str 启用桌宠智能移动}"
-          Description="{ll:Str '当玩家在指定时间未对桌宠进行交互的时候,智能禁用移动功能&#10;将在下次交互时解除'}"
+          Description="{ll:Str '当玩家在指定时间未对桌宠进行交互的时候,智能禁用移动功能&#13;将在下次交互时解除'}"
         >
           <ui:FASettingsExpanderItem.Footer>
             <ToggleSwitch

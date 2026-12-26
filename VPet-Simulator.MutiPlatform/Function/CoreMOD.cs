@@ -361,7 +361,7 @@ namespace VPet_Simulator.MutiPlatform
                                     if (!string.Equals(loadedPath, tmpfi.FullName, OperatingSystem.IsWindows()
                                         ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
                                     {
-                                        ErrorMessage = $"插件文件名冲突：{tmpfi.FullName} 与已加载的 {loadedPath} 同名。";
+                                        ErrorMessage = "插件文件名冲突：{0} 与已加载的 {1} 同名。".Translate(tmpfi.FullName, loadedPath);
                                         SuccessLoad = false;
                                         continue;
                                     }
@@ -393,7 +393,7 @@ namespace VPet_Simulator.MutiPlatform
 
                                 if (PluginClassifier.Classify(tmpfi.FullName) == PluginKind.LegacyWindows)
                                 {
-                                    ErrorMessage = $"{tmpfi.Name} 仅支持 Windows 版桌宠。";
+                                    ErrorMessage = "{0} 仅支持 Windows 版桌宠。".Translate(tmpfi.Name);
                                     SuccessLoad = false;
                                     continue;
                                 }
@@ -403,9 +403,11 @@ namespace VPet_Simulator.MutiPlatform
                                     if (exportedType.BaseType == typeof(VPet_Simulator.Unified.Interface.UnifiedPlugin))
                                     {
                                         if (exportedType.FullName == null) continue;
-                                        var n = exportedType.FullName.ToLowerInvariant();
-                                        if (!(n.Contains("modmaker") || n.Contains("dlc")))
-                                            App.MODType.Add(exportedType.FullName);
+                                        string fullName = exportedType.FullName;
+                                        if (!fullName.Contains("modmaker", StringComparison.OrdinalIgnoreCase)
+                                            && !fullName.Contains("dlc", StringComparison.OrdinalIgnoreCase)
+                                            && !fullName.StartsWith("VPet.TravelPet.", StringComparison.OrdinalIgnoreCase))
+                                            App.MODType.Add(fullName);
                                         LoadUnifiedPlug.Add(tmpfi.Name, exportedType);
                                         UnifiedPluginHost.Create(mw, this, exportedType);
                                     }
