@@ -624,7 +624,6 @@ public partial class MainWindow : Window
         ClickTexts.RemoveAll(x => !x.FindTag(tag));
         SelectTexts.RemoveAll(x => !x.FindTag(tag));
 
-        Core.Save = GameSavesData.GameSave;
         ShowLoading("尝试加载动画和生成缓存\n该步骤可能会耗时比较长\n请耐心等待".Translate());
         var started = DateTime.Now;
         Core.Graph = await Task.Run(() => petloader.Graph(Set.Resolution));
@@ -723,6 +722,7 @@ public partial class MainWindow : Window
                 TranslateText = "关注 {0} 谢谢喵".Translate(SteamClient.Name)
             });
             //Steam成就
+            GameSavesData.Statistics!.StatisticChanged -= Statistics_StatisticChanged;
             GameSavesData.Statistics!.StatisticChanged += Statistics_StatisticChanged;
             //Steam通知
             SteamFriends.SetRichPresence("username", Core.Save!.Name);
@@ -1707,6 +1707,9 @@ public partial class MainWindow : Window
     /// <remarks>存档写入当前运行目录。</remarks>
     public void Save()
     {
+        if (Core?.Save == null || Set == null)
+            return;
+
         //保存日程表
         ScheduleTask?.Save();
         Buff?.Save();

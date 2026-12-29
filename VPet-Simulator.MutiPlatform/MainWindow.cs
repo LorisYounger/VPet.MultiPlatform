@@ -1094,7 +1094,12 @@ public partial class MainWindow
     {
         if (name.StartsWith("stat_") && value != null)
         {
-            SteamUserStats.SetStat(name, Convert.ToInt32(value.Value));
+            double number = value.GetDouble();
+            if (double.IsNaN(number) || double.IsInfinity(number))
+                return;
+            if (number < int.MinValue || number > int.MaxValue)
+                return;
+            SteamUserStats.SetStat(name, (int)number);
         }
     }
     /// <summary>
