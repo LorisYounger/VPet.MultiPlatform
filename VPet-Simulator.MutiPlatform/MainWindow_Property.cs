@@ -203,7 +203,7 @@ public partial class MainWindow : IMainWindow
     /// </summary>
     public ScheduleTask ScheduleTask { get; set; } = null!;
     /// <summary>
-    /// 背包
+    /// 仓库
     /// </summary>
     public List<Item> Items { get; set; } = new List<Item>();
     /// <summary>

@@ -10,7 +10,7 @@ using static VPet_Simulator.Core.MutiPlatform.GraphHelper;
 
 namespace VPet_Simulator.MutiPlatform;
 
-/// <summary>跨平台宿主的背包物品和使用处理器。</summary>
+/// <summary>跨平台宿主的仓库物品和使用处理器。</summary>
 internal sealed partial class UnifiedItemRegistry : IItemRegistry
 {
     private readonly MainWindow mw;

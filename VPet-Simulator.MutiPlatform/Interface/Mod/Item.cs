@@ -79,7 +79,7 @@ public partial class Item : NotifyPropertyChangedBase
     }
 
     /// <summary>
-    /// 消耗该物品, 如果物品数量小于等于0时则销毁物品(从背包中移除) (不会主动调用)
+    /// 消耗该物品, 如果物品数量小于等于0时则销毁物品(从仓库中移除) (不会主动调用)
     /// </summary>
     /// <param name="count">消耗数量</param>
     public virtual void Consume(IMainWindow imw, int count = 1)

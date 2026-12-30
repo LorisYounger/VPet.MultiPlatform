@@ -49,7 +49,7 @@ public interface IFoodInfo
 }
 
 /// <summary>
-/// 背包里的一件物品
+/// 仓库里的一件物品
 /// </summary>
 public interface IItemInfo
 {
@@ -68,7 +68,7 @@ public interface IItemInfo
     bool Star { get; set; }
     /// <summary>是否标记为单件物品。使用时是否消耗由处理器决定。</summary>
     bool IsSingle { get; set; }
-    /// <summary>在背包里是否可见</summary>
+    /// <summary>在仓库里是否可见</summary>
     bool Visibility { get; set; }
     string? Image { get; }
     string? ImagePath { get; }

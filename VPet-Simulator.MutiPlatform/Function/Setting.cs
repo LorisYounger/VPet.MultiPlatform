@@ -465,7 +465,7 @@ namespace VPet_Simulator.MutiPlatform
         }
         bool autoeatinventory;
         /// <summary>
-        /// 允许桌宠自动食用物品栏的食物
+        /// 允许桌宠自动食用仓库的食物
         /// </summary>
         public bool AutoEatInventory
         {
@@ -478,7 +478,7 @@ namespace VPet_Simulator.MutiPlatform
         }
         bool autogiftinventory;
         /// <summary>
-        /// 允许桌宠自动使用物品栏的礼物
+        /// 允许桌宠自动使用仓库的礼物
         /// </summary>
         public bool AutoGiftInventory
         {

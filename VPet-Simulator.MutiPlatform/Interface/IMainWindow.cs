@@ -268,14 +268,14 @@ namespace VPet_Simulator.Windows.Interface
         /// </summary>
         public ObservableCollection<ActivityLog> ActivityLogs { get; }
         /// <summary>
-        /// 背包
+        /// 仓库
         /// </summary>
         public List<Item> Items { get; }
         /// <summary>
-        /// 往背包里加物品
+        /// 往仓库里加物品
         /// </summary>
         public void ItemsAdd(Item item);
-        /// <summary>在物品栏选择物品及其数量。关闭窗口返回 null，确认后返回所选库存条目与对应数量。</summary>
+        /// <summary>在仓库选择物品及其数量。关闭窗口返回 null，确认后返回所选库存条目与对应数量。</summary>
         Dictionary<Item, int>? SelectInventoryItems(Window owner, string? category, bool multiple, Predicate<Item>? filter = null);
         /// <summary>
         /// 上次使用物品时间

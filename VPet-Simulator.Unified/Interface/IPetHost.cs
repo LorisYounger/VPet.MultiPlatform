@@ -29,10 +29,10 @@ public interface IVoicePlayer : IDisposable
 /// </summary>
 public interface IItemRegistry
 {
-    /// <summary>当前背包中的物品。每次读取时获取列表，物品属性随宿主更新。</summary>
+    /// <summary>当前仓库中的物品。每次读取时获取列表，物品属性随宿主更新。</summary>
     IReadOnlyList<IItemInfo> All { get; }
 
-    /// <summary>添加物品。背包中已有同名物品时，将数量加到已有物品上。</summary>
+    /// <summary>添加物品。仓库中已有同名物品时，将数量加到已有物品上。</summary>
     void Add(UnifiedItem item);
 
     /// <summary>
@@ -40,7 +40,7 @@ public interface IItemRegistry
     /// </summary>
     /// <param name="itemType">物品类型名</param>
     /// <param name="creator">从存档行创建物品，返回 null 表示未创建</param>
-    /// <remarks>建议在插件构造函数中注册，此时尚未读档。在 LoadPlugin 中注册时，Windows 宿主会用背包中同类型普通物品的存档字段重新创建物品。</remarks>
+    /// <remarks>建议在插件构造函数中注册，此时尚未读档。在 LoadPlugin 中注册时，Windows 宿主会用仓库中同类型普通物品的存档字段重新创建物品。</remarks>
     void RegisterCreator(string itemType, Func<ILine, UnifiedItem?> creator);
 
     /// <summary>

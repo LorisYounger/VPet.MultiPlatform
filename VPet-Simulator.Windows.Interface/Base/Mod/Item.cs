@@ -10,7 +10,7 @@ using VPet_Simulator.Core;
 namespace VPet_Simulator.Windows.Interface;
 
 /// <summary>
-/// 物品 (这里的物品指的是能够在背包中查看和使用的物品)
+/// 物品 (这里的物品指的是能够在仓库中查看和使用的物品)
 /// </summary>
 /// 注: 物品的使用方法均需要代码插件手写, 在 imw.TakeItem 中实现
 public partial class Item
@@ -141,7 +141,7 @@ public partial class Item
     public virtual bool IsSingle { get; set; } = false;
 
     /// <summary>
-    /// 能否在背包中显示
+    /// 能否在仓库中显示
     /// </summary>
     [Line(ignoreCase: true)]
     public virtual bool Visibility { get; set; } = true;

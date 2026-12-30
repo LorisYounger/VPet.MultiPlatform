@@ -46,7 +46,7 @@ internal sealed partial class UnifiedPluginHost : IPetHost
     /// <summary>
     /// 建立宿主并实例化插件
     /// </summary>
-    /// <remarks>CoreMOD 在读档前创建插件。插件在构造函数中注册的物品创建器会在读取对应背包物品时调用。</remarks>
+    /// <remarks>CoreMOD 在读档前创建插件。插件在构造函数中注册的物品创建器会在读取对应仓库物品时调用。</remarks>
     internal static UnifiedPluginHost? Create(MainWindow mw, CoreMOD mod, Type pluginType)
     {
         var host = new UnifiedPluginHost(mw, mod);

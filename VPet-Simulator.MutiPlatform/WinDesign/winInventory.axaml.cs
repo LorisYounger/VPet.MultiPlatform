@@ -18,7 +18,7 @@ using VPet_Simulator.Windows.Interface;
 namespace VPet_Simulator.MutiPlatform
 {
     /// <summary>
-    /// 桌宠背包
+    /// 桌宠仓库
     /// </summary>
     public partial class winInventory : VPetWindow
     {
@@ -40,13 +40,13 @@ namespace VPet_Simulator.MutiPlatform
         public Dictionary<Item, int> SelectedItems { get; } = new();
 
         /// <summary>
-        /// 构造函数，初始化物品栏窗口
+        /// 构造函数，初始化仓库窗口
         /// </summary>
         /// <param name="mw">主窗口实例</param>
         public winInventory(MainWindow mw) : this(mw, null) { }
 
         /// <summary>
-        /// 显示物品栏窗口
+        /// 显示仓库窗口
         /// </summary>
         public new void Show()
         {

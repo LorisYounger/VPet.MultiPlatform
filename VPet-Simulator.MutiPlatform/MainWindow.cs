@@ -32,7 +32,7 @@ using static VPet_Simulator.Core.GraphInfo;
 namespace VPet_Simulator.MutiPlatform;
 
 /// <summary>
-/// 桌宠主窗口: 说话、投喂、背包、菜单、托盘、自定按钮
+/// 桌宠主窗口: 说话、投喂、仓库、菜单、托盘、自定按钮
 /// </summary>
 /// 对应 Windows 版 VPet-Simulator.Windows/MainWindow.cs, 各段逐项对应 (GetClickText / lowStrength /
 /// TakeItem / ItemsAdd / LoadDIY / RunDIY / WorkStar / 菜单与托盘). 各项打开的窗口按移植进度逐个换成
@@ -481,7 +481,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// 往背包里加物品 (同名的合并数量)
+    /// 往仓库里加物品 (同名的合并数量)
     /// </summary>
     public void ItemsAdd(Item item)
     {
@@ -620,7 +620,7 @@ public partial class MainWindow
         {
             winBetterBuy!.Show(Food.FoodType.Gift);
         });
-        toolBar.AddMenuButton(ToolBar.MenuType.Feed, "背包".Translate(), () =>
+        toolBar.AddMenuButton(ToolBar.MenuType.Feed, "仓库".Translate(), () =>
         {
             if (winInventory != null && !winInventory.IsClosed)
                 winInventory.Show();

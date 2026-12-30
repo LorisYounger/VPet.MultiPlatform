@@ -491,7 +491,7 @@ public class Setting : LPS_D, ISetting
     private bool _autoeatinventory;
 
     /// <summary>
-    /// 允许桌宠自动食用物品栏的食物
+    /// 允许桌宠自动食用仓库的食物
     /// </summary>
     public bool AutoEatInventory
     {
@@ -506,7 +506,7 @@ public class Setting : LPS_D, ISetting
     private bool _autogiftinventory;
 
     /// <summary>
-    /// 允许桌宠自动使用物品栏的礼物
+    /// 允许桌宠自动使用仓库的礼物
     /// </summary>
     public bool AutoGiftInventory
     {

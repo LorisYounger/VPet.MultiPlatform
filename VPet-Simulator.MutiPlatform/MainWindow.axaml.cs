@@ -1714,7 +1714,7 @@ public partial class MainWindow : Window
         ScheduleTask?.Save();
         Buff?.Save();
 
-        //保存物品栏
+        //保存仓库
         foreach (var v in GameSavesData.Data.Assemblage.Keys.Where(x => x.StartsWith("item")).ToList())
             GameSavesData.Data.Remove(v);
         for (int i = 0; i < Items.Count; i++)

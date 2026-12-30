@@ -221,7 +221,7 @@ namespace VPet_Simulator.MutiPlatform
                 return buyTimes;
 
             int bought = 0;
-            //$1000以内且直接使用的食物允许赊账，购买进背包不允许赊账
+            //$1000以内且直接使用的食物允许赊账，购买进仓库不允许赊账
             for (int i = 0; i < buyTimes; i++)
             {
                 if (!PurchaseRules.CanAfford(item.Price, item.Exp, mw.Core.Save!.Money, allowCredit: useImmediately))
@@ -303,10 +303,10 @@ namespace VPet_Simulator.MutiPlatform
 
             FinishPurchase(bought == buyTimes);
             if (IsVisible)
-                Toast("购买物品已放入背包".Translate() + $": {item.TranslateName} x{bought}",
+                Toast("购买物品已放入仓库".Translate() + $": {item.TranslateName} x{bought}",
                     2500, MessageBoxIcon.Success);
             else
-                mw.Main.LabelDisplayShow("购买物品已放入背包".Translate() + $"\n{item.TranslateName} x{bought}", 3000);
+                mw.Main.LabelDisplayShow("购买物品已放入仓库".Translate() + $"\n{item.TranslateName} x{bought}", 3000);
         }
 
         private void BtnSearch_Click(object? sender, RoutedEventArgs e)
