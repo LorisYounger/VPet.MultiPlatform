@@ -1155,11 +1155,6 @@ public partial class MainWindow
         var smm = save.StrengthMax - 1;
         if (save.Strength > smm && save.Feeling > save.FeelingMax - 1 && save.StrengthFood > smm && save.StrengthDrink > smm)
             stat[(gint)"stat_100_all"]++;
-
-        if (IsSteamUser)
-        {
-            Task.Run(SteamUserStats.StoreStats);
-        }
     }
 
     private void Handle_Steam(Main obj)

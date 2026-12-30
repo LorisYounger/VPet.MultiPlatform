@@ -1773,9 +1773,10 @@ public partial class MainWindow : Window
                     SaveCatalog.BackupDirectory(ExtensionValue.BaseDirectory),
                     PrefixSave, st, Set.BackupSaveMaxNum);
 
-                //Steam云存档
+                //Steam云存档与统计
                 if (IsSteamUser)
                 {
+                    SteamUserStats.StoreStats();
                     //云存档名里的编号是十六进制的, 排序交给共享后端, 免得两处解析方式不一样
                     var steamsave = SaveCatalog.ListCloud(SteamRemoteStorage.Files, PrefixSave);
                     while (steamsave.Count > Set.BackupSaveMaxNum)
