@@ -42,8 +42,15 @@ namespace VPet_Simulator.MutiPlatform
             if (!AllowChange)
                 return;
 
-            nibuytimes.Maximum = (decimal)mw.MaxPurchaseQuantity;
-            nibuytimes.Value = mw.GameSavesData["betterbuysetting"].GetInt("double", 1);
+            int maxUse = (int)(mw.MaxPurchaseQuantity * 2);
+            int maxBuy = (int)(mw.MaxPurchaseQuantity * 20);
+            var buySetting = mw.GameSavesData["betterbuysetting"];
+            AllowChange = false;
+            niusetimes.Maximum = maxUse;
+            niusetimes.Value = Math.Clamp(buySetting.GetInt("usetimes", 1), 1, maxUse);
+            nibuytimes.Maximum = maxBuy;
+            nibuytimes.Value = Math.Clamp(buySetting.GetInt("buytimes", 1), 1, maxBuy);
+            AllowChange = true;
 
             showeatanm = true;//逃出
             if (_searchTextBox != null)
@@ -265,7 +272,7 @@ namespace VPet_Simulator.MutiPlatform
         {
             if ((sender as Button)?.DataContext is not Food item)
                 return;
-            int buyTimes = (int)(nibuytimes.Value ?? 0);
+            int buyTimes = (int)(niusetimes.Value ?? 0);
             if (buyTimes <= 0)
                 return;
 
@@ -468,12 +475,20 @@ namespace VPet_Simulator.MutiPlatform
             }
         }
 
+        private void niusetimes_ValueChanged(object? sender, NumericUpDownValueChangedEventArgs e)
+        {
+            if (!AllowChange)
+                return;
+
+            mw.GameSavesData["betterbuysetting"][(gint)"usetimes"] = Math.Max(1, (int)(niusetimes.Value ?? 1));
+        }
+
         private void nibuytimes_ValueChanged(object? sender, NumericUpDownValueChangedEventArgs e)
         {
             if (!AllowChange)
                 return;
 
-            mw.GameSavesData["betterbuysetting"][(gint)"double"] = (int)(nibuytimes.Value ?? 0);
+            mw.GameSavesData["betterbuysetting"][(gint)"buytimes"] = Math.Max(1, (int)(nibuytimes.Value ?? 1));
         }
 
 

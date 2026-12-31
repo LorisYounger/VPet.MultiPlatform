@@ -2124,6 +2124,8 @@ private static async Task DeleteWorkshopDraftAsync(CoreMOD mods, ulong draftItem
                 ngs.GameSave.Money = double.IsFinite(ogs.GameSave.Money)
                     ? Math.Clamp(ogs.GameSave.Money, 0, newmoney)
                     : 0;
+                if (ngs.Data.FindLine("travelpet_save") != null)
+                    ngs.Data[(gdbe)"travelpet_fixdata_money_cap"] = newmoney;
                 //好感度最大值(1h=+1)
                 ngs.GameSave.LikabilityMax += playtimeHours;
                 if (double.IsFinite(ogs.GameSave.Likability))

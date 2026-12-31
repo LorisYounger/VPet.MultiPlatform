@@ -205,6 +205,8 @@ public partial class winGallery : VPetWindow
                 if (!terms.Any(term => photo.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
                     || photo.Description.Contains(term, StringComparison.OrdinalIgnoreCase)
                     || photo.TranslateName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || photo.Tags.Any(t => t.Equals(term, StringComparison.OrdinalIgnoreCase))
+                    || photo.TagsTrans.Any(t => t.Equals(term, StringComparison.OrdinalIgnoreCase))
                     || (description ??= photo.Description.Translate()).Contains(term, StringComparison.OrdinalIgnoreCase)))
                     continue;
             }

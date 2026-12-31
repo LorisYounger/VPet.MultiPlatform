@@ -783,11 +783,15 @@ public partial class MainWindow
         }
 
         foreach (ISub sub in Set["diy"])
+        {
+            if (string.IsNullOrWhiteSpace(sub.Name))
+                continue;
             Main.ToolBar.AddMenuButton(ToolBar.MenuType.DIY, sub.Name, () =>
             {
                 Main.ToolBar.Hide();
                 RunDIY(sub.Info);
             });
+        }
 
         //统一契约插件
         foreach (var uh in UnifiedHosts)
@@ -1938,11 +1942,18 @@ public partial class MainWindow
         Items.Clear();
         foreach (var line in GameSavesData.Data.Assemblage.Where(x => x.Key.StartsWith("item")))
         {
-            var itm = Item.CreateItem(this, line.Value);
-            if (itm != null)
+            try
             {
-                itm.LoadSource(this);
-                ItemsAdd(itm);
+                var itm = Item.CreateItem(this, line.Value);
+                if (itm != null && !string.IsNullOrEmpty(itm.Name))
+                {
+                    itm.LoadSource(this);
+                    ItemsAdd(itm);
+                }
+            }
+            catch (Exception e)
+            {
+                Log($"加载仓库物品失败: {e}");
             }
         }
         //临时修复下生日更新

@@ -71,36 +71,48 @@ public partial class SaveViewModel : CloseableViewModel
         if (saveFolder is null)
             return;
 
-        await foreach (var item in saveFolder.GetItemsAsync())
+        async Task ScanFolderAsync(IDialogStorageFolder folder)
         {
-            if (
-                item is not IDialogStorageFile file
-                || file.Name.EndsWith(".lps", StringComparison.OrdinalIgnoreCase) is false
-            )
+            await foreach (var item in folder.GetItemsAsync())
             {
-                item.Dispose();
-                continue;
-            }
-
-            try
-            {
-                var text = await file.ReadAllTextAsync();
-                var lps = new LPS(text);
-                var save = new GameSave_v2(lps);
-                var props = await file.GetBasicPropertiesAsync();
-                var dateSaved = props.DateModified?.LocalDateTime ?? DateTime.MinValue;
-                var saveModel = new SaveModel(file.GetDisplayPath(), save, dateSaved)
+                if (item is IDialogStorageFolder subFolder)
                 {
-                    StorageFile = file,
-                };
-                saves.Add(saveModel);
-            }
-            catch
-            {
-                file.Dispose();
-                throw;
+                    using (subFolder)
+                        await ScanFolderAsync(subFolder);
+                    continue;
+                }
+
+                if (
+                    item is not IDialogStorageFile file
+                    || file.Name.EndsWith(".lps", StringComparison.OrdinalIgnoreCase) is false
+                )
+                {
+                    item.Dispose();
+                    continue;
+                }
+
+                try
+                {
+                    var text = await file.ReadAllTextAsync();
+                    var lps = new LPS(text);
+                    var save = new GameSave_v2(lps);
+                    var props = await file.GetBasicPropertiesAsync();
+                    var dateSaved = props.DateModified?.LocalDateTime ?? DateTime.MinValue;
+                    var saveModel = new SaveModel(file.GetDisplayPath(), save, dateSaved)
+                    {
+                        StorageFile = file,
+                    };
+                    saves.Add(saveModel);
+                }
+                catch
+                {
+                    file.Dispose();
+                    throw;
+                }
             }
         }
+
+        await ScanFolderAsync(saveFolder);
     }
 
     [ObservableProperty]

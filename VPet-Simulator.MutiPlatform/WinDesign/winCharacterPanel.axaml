@@ -281,6 +281,9 @@
                                             x:Name="r_r_likecount" Text="&#xEE0E;&#xEE0E;&#xEE0E;&#xEE0F;"
                                             FontWeight="Bold"
                                             FontFamily="{StaticResource RemixIcon}"
+                                            Foreground="{DynamicResource DARKPrimaryDark}" /><Run
+                                            x:Name="r_r_likecount_text"
+                                            FontWeight="Bold"
                                             Foreground="{DynamicResource DARKPrimaryDark}" /><LineBreak /><LineBreak />
                                  <Run Text="{ll:Str 超过了全球}" /> <Run x:Name="r_r_likecountrank" Text="XX"
                                             FontWeight="Bold" Foreground="{DynamicResource DARKPrimaryDark}" /> <Run

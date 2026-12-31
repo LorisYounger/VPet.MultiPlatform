@@ -149,14 +149,6 @@ public static class SaveCatalog
         Directory.CreateDirectory(saveDirectory);
         Directory.CreateDirectory(backupDirectory);
 
-        // 写入新存档前，先按编号从小到大清理超出限额的旧存档。
-        var files = List(saveDirectory, prefix);
-        while (files.Count > backupMaxNum)
-        {
-            File.Delete(files[0].Path);
-            files.RemoveAt(0);
-        }
-
         var savePath = System.IO.Path.Combine(saveDirectory, $"Save{prefix}_{saveTimes}.lps");
         // 内容哈希相同的备份使用同一文件名。
         int hash = Math.Abs(lps.GetHashCode() % 255);
@@ -164,6 +156,14 @@ public static class SaveCatalog
 
         WriteAtomic(savePath, content);
         WriteAtomic(backupPath, content);
+
+        // 新档落盘成功后再清理超出限额的旧存档。
+        var files = List(saveDirectory, prefix);
+        while (files.Count > backupMaxNum)
+        {
+            File.Delete(files[0].Path);
+            files.RemoveAt(0);
+        }
         return savePath;
     }
 
@@ -171,7 +171,7 @@ public static class SaveCatalog
     /// 写完临时文件后替换目标存档
     /// </summary>
     /// <remarks>写入临时文件时若程序中断，目标存档仍保留原内容。</remarks>
-    private static void WriteAtomic(string path, string content)
+    public static void WriteAtomic(string path, string content)
     {
         var temp = path + ".tmp";
         File.WriteAllText(temp, content);
@@ -194,8 +194,8 @@ public static class SaveCatalog
     /// 判断云存档路径是否匹配指定前缀
     /// </summary>
     public static bool IsCloudName(string name, string prefix)
-        => name.StartsWith($"{CloudPrefix}Save{prefix}_", StringComparison.Ordinal)
-            && name.EndsWith(".lps", StringComparison.Ordinal);
+        => name.StartsWith($"{CloudPrefix}Save{prefix}_", StringComparison.OrdinalIgnoreCase)
+            && name.EndsWith(".lps", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 解析云存档名中的时间，解析失败时返回 DateTime.MinValue

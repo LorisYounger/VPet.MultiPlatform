@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using LinePutScript;
 using LinePutScript.Localization;
@@ -8,6 +9,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using VPet_Simulator.Core;
 using VPet_Simulator.Core.MutiPlatform.Display;
 using VPet_Simulator.Core.MutiPlatform.Display.Shell;
@@ -23,6 +26,7 @@ namespace VPet_Simulator.MutiPlatform
     {
         private readonly MainWindow mw;
         private List<SaveEntry> allEntries = new List<SaveEntry>();
+        private CancellationTokenSource? loadCts;
 
         public winSaveManager(MainWindow mw)
         {
@@ -30,8 +34,12 @@ namespace VPet_Simulator.MutiPlatform
             this.mw = mw;
             Title = "存档管理器".Translate() + ' ' + mw.PrefixSave;
             DPStart.SelectedDate = DateTime.Now.AddYears(-1);
-            RefreshSaveList();
-
+            Loaded += (_, _) => RefreshSaveListAsync();
+            Closed += (_, _) =>
+            {
+                loadCts?.Cancel();
+                loadCts = null;
+            };
         }
 
         // DataGrid 的编译绑定需要公开的行类型。
@@ -58,10 +66,9 @@ namespace VPet_Simulator.MutiPlatform
                 SourceType.Steam => "Steam云备份存档, 跟随Steam账号保存".Translate(),
                 _ => string.Empty
             };
-            public string SaveId { get; init; } = string.Empty;
             public string PetName { get; init; } = string.Empty;
             public DateTime SaveTime { get; init; } = DateTime.MinValue;
-            public string SaveTimeText { get; init; } = string.Empty;
+            public string SaveTimeText => SaveTime == DateTime.MinValue ? "-" : SaveTime.ToString("yyyy-MM-dd HH:mm:ss");
             public string LevelText { get; init; } = string.Empty;
             public string MoneyText { get; init; } = string.Empty;
             public string FullPath { get; init; } = string.Empty;
@@ -70,21 +77,52 @@ namespace VPet_Simulator.MutiPlatform
             public string HashCheckText => HashCheck ? "Pass" : "Fail";
         }
 
-        private void RefreshSaveList()
+        private async void RefreshSaveListAsync()
         {
-            allEntries = GetLocalSaveEntries().Concat(GetSteamSaveEntries())
-                .OrderByDescending(entry => entry.SaveTime).ToList();
-            ApplyFilters();
+            loadCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            loadCts = cts;
+            var token = cts.Token;
+            Cursor = new Cursor(StandardCursorType.Wait);
+
+            try
+            {
+                var list = await Task.Run(() =>
+                {
+                    var entries = new List<SaveEntry>();
+                    AddLocalSaveEntries(entries, token);
+                    AddSteamSaveEntries(entries, token);
+                    entries.Sort((a, b) => b.SaveTime.CompareTo(a.SaveTime));
+                    return entries;
+                }, token);
+
+                if (token.IsCancellationRequested || loadCts != cts)
+                    return;
+
+                allEntries = list;
+                ApplyFilters();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                if (loadCts == cts)
+                {
+                    loadCts = null;
+                    Cursor = null;
+                }
+                cts.Dispose();
+            }
         }
 
         private void ApplyFilters()
-        {            
+        {
             IEnumerable<SaveEntry> filtered = allEntries;
 
             if (CBTypeFilter.SelectedItem is ComboBoxItem cbi)
             {
-                var tag = cbi.Tag?.ToString();
-                switch (tag)
+                switch (cbi.Tag?.ToString())
                 {
                     case "local":
                         filtered = filtered.Where(x => x.Source == SaveEntry.SourceType.Local);
@@ -117,70 +155,75 @@ namespace VPet_Simulator.MutiPlatform
                 DataGridSaves.SelectedIndex = 0;
         }
 
-        private IEnumerable<SaveEntry> GetLocalSaveEntries()
+        private void AddLocalSaveEntries(List<SaveEntry> entries, CancellationToken ct)
         {
-            var entries = new List<SaveEntry>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var pattern = $"Save{mw.PrefixSave}_*.lps";
 
-            foreach (var file in SaveCatalog.ListAll(ExtensionValue.BaseDirectory, mw.PrefixSave))
+            void ScanDir(string dir, SaveEntry.SourceType source)
             {
-                try
+                if (!Directory.Exists(dir))
+                    return;
+                foreach (var file in new DirectoryInfo(dir).GetFiles(pattern))
                 {
-                    var lpsText = File.ReadAllText(file.Path);
-                    var gs = new GameSave_v2(new LPS(lpsText));
-                    entries.Add(new SaveEntry()
+                    ct.ThrowIfCancellationRequested();
+                    if (!seen.Add(file.FullName))
+                        continue;
+                    try
                     {
-                        Source = file.IsBackup ? SaveEntry.SourceType.Backup : SaveEntry.SourceType.Local,
-                        SaveId = Path.GetFileNameWithoutExtension(file.Path),
-                        PetName = gs.GameSave.Name,
-                        SaveTime = file.Time,
-                        SaveTimeText = file.Time.ToString("yyyy-MM-dd HH:mm:ss"),
-                        LevelText = $"{gs.GameSave.Level} (x{gs.GameSave.LevelMax})",
-                        MoneyText = gs.GameSave.Money.ToString("f2"),
-                        FullPath = file.Path,
-                        HashCheck = gs.HashCheck,
-                    });
-                }
-                catch
-                {
+                        var gs = new GameSave_v2(new LPS(File.ReadAllText(file.FullName)));
+                        entries.Add(new SaveEntry()
+                        {
+                            Source = source,
+                            PetName = gs.GameSave.Name,
+                            SaveTime = file.LastWriteTime,
+                            LevelText = $"{gs.GameSave.Level} (x{gs.GameSave.LevelMax})",
+                            MoneyText = gs.GameSave.Money.ToString("f2"),
+                            FullPath = file.FullName,
+                            HashCheck = gs.HashCheck,
+                        });
+                    }
+                    catch
+                    {
+                    }
                 }
             }
-            return entries;
+
+            ScanDir(mw.SaveDirectory, SaveEntry.SourceType.Local);
+            ScanDir(SaveCatalog.SaveDirectory(ExtensionValue.BaseDirectory), SaveEntry.SourceType.Local);
+            ScanDir(mw.BackupDirectory, SaveEntry.SourceType.Backup);
+            ScanDir(SaveCatalog.BackupDirectory(ExtensionValue.BaseDirectory), SaveEntry.SourceType.Backup);
         }
 
-        private IEnumerable<SaveEntry> GetSteamSaveEntries()
+        private void AddSteamSaveEntries(List<SaveEntry> entries, CancellationToken ct)
         {
-            var entries = new List<SaveEntry>();
             if (!mw.IsSteamUser)
-                return entries;
+                return;
 
-            var steamFiles = SaveCatalog.ListCloud(SteamRemoteStorage.Files, mw.PrefixSave);
+            List<string> steamFiles;
+            try
+            {
+                steamFiles = SaveCatalog.ListCloud(SteamRemoteStorage.Files, mw.PrefixSave);
+            }
+            catch
+            {
+                return;
+            }
 
             foreach (var file in steamFiles)
             {
-                string lpsText;
+                ct.ThrowIfCancellationRequested();
                 try
                 {
                     var data = SteamRemoteStorage.FileRead(file);
                     if (data == null || data.Length == 0)
                         continue;
-                    lpsText = Encoding.UTF8.GetString(data);
-                }
-                catch
-                {
-                    continue;
-                }
-
-                try
-                {
-                    var gs = new GameSave_v2(new LPS(lpsText));
-                    var saveTime = SaveCatalog.ParseCloudTime(file);
+                    var gs = new GameSave_v2(new LPS(Encoding.UTF8.GetString(data)));
                     entries.Add(new SaveEntry()
                     {
                         Source = SaveEntry.SourceType.Steam,
-                        SaveId = Path.GetFileNameWithoutExtension(file),
                         PetName = gs.GameSave.Name,
-                        SaveTime = saveTime,
-                        SaveTimeText = saveTime == DateTime.MinValue ? "-" : saveTime.ToString("yyyy-MM-dd HH:mm:ss"),
+                        SaveTime = SaveCatalog.ParseCloudTime(file),
                         LevelText = $"{gs.GameSave.Level} (x{gs.GameSave.LevelMax})",
                         MoneyText = gs.GameSave.Money.ToString("f2"),
                         SteamPath = file,
@@ -191,10 +234,14 @@ namespace VPet_Simulator.MutiPlatform
                 {
                 }
             }
-            return entries;
         }
 
-        private void LoadSelectedSave()
+        private void BtnRefresh_Click(object? sender, RoutedEventArgs e)
+        {
+            RefreshSaveListAsync();
+        }
+
+        private void BtnLoad_Click(object? sender, RoutedEventArgs e)
         {
             if (DataGridSaves.SelectedItem is not SaveEntry selected)
                 return;
@@ -238,22 +285,15 @@ namespace VPet_Simulator.MutiPlatform
                 if (!mw.SavesLoad(new LPS(lpsText)))
                     MessageBoxX.Show("存档损毁,无法加载该存档\n可能是上次储存出错或Steam云同步导致的\n请在设置中加载备份还原存档".Translate(), "存档损毁".Translate());
                 else
+                {
+                    mw.Save();
                     MessageBoxX.Show("加载成功".Translate());
+                }
             }
             catch (Exception ex)
             {
                 MessageBoxX.Show("存档损毁,无法加载该存档\n可能是数据溢出/超模导致的".Translate() + '\n' + ex.Message, "存档损毁".Translate());
             }
-        }
-
-        private void BtnRefresh_Click(object? sender, RoutedEventArgs e)
-        {
-            RefreshSaveList();
-        }
-
-        private void BtnLoad_Click(object? sender, RoutedEventArgs e)
-        {
-            LoadSelectedSave();
         }
 
         private void Filter_Changed(object? sender, DatePickerSelectedValueChangedEventArgs e)

@@ -71,6 +71,14 @@ public partial class App : Application
 
             // 关掉最后一只才退出: 多开时关掉其中一只不该把别的也带走
             desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnExplicitShutdown;
+            desktop.ShutdownRequested += (_, _) =>
+            {
+                foreach (var mw in MainWindows.ToArray())
+                {
+                    try { mw.Save(); }
+                    catch (Exception ex) { MainWindow.Log($"关机保存失败: {ex}"); }
+                }
+            };
         }
         base.OnFrameworkInitializationCompleted();
     }
@@ -97,7 +105,7 @@ public partial class App : Application
             MessageBoxX.Show("缓存被其他软件删除,游戏无法继续运行\n请重启游戏重新生成缓存".Translate());
             return;
         }
-        else if (expt.Contains("0x80070008"))
+        else if (expt.Contains("0x80070008") || expt.Contains("Win32Exception (8)"))
         {
             MessageBoxX.Show("游戏内存不足,请修改设置中渲染分辨率以便降低内存使用".Translate());
             return;

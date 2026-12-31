@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Avalonia;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -284,6 +285,8 @@ public partial class Main : UserControl, GraphHelper.IMoveHost, IDisposable
         else
         {
             MoveTimerSmartMove = false;
+            SmartMoveTimer.Enabled = false;
+            SmartMove = false;
         }
     }
 
@@ -539,6 +542,15 @@ public partial class Main : UserControl, GraphHelper.IMoveHost, IDisposable
         systemMovePress = UseSystemWindowDrag ? e : null;
         isPress = true;
         CountNomal = 0;
+        bool onPet = false;
+        for (var v = e.Source as Visual; v != null && v != MainGrid; v = v.GetVisualParent())
+        {
+            if (v == PetGrid || v == PetGrid2)
+            {
+                onPet = true;
+                break;
+            }
+        }
         var pth = DateTime.Now.Ticks;
         presstime = pth;
         Task.Run(() =>
@@ -555,7 +567,10 @@ public partial class Main : UserControl, GraphHelper.IMoveHost, IDisposable
                     if (x.IsPress == true && x.Touch(mp) && x.DoAction())
                         return;
                 }
-                DefaultPressAction?.Invoke();
+                if (DefaultPressAction != null)
+                    DefaultPressAction.Invoke();
+                else if (onPet)
+                    DisplayRaised();
             }
             else
             {//历遍点击事件

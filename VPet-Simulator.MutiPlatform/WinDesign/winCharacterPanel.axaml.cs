@@ -707,20 +707,21 @@ public sealed class EvaluationSummary
             await Dispatcher.UIThread.InvokeAsync(() => pb_r_genRank.Value = 80);
 
             int like = (int)mw.GameSavesData.GameSave.Likability;
-            string liketext = "";
-            while (like > 100)
+            string liketext;
+            string likesuffix = "";
+            if (like >= 50000)
             {
-                like -= 100;
-                liketext += '\uEE0E';
+                liketext = "\uEE0E";
+                likesuffix = $" × {like / 100}";
             }
-            while (like > 50)
+            else
             {
-                like -= 50;
-                liketext += '\uEE0F';
-            }
-            if (liketext.Length == 0)
-            {
-                liketext = "\uEECA";
+                int full = like > 100 ? (like - 1) / 100 : 0;
+                liketext = new string('\uEE0E', full);
+                if (like - full * 100 > 50)
+                    liketext += '\uEE0F';
+                else if (full == 0)
+                    liketext = "\uEECA";
             }
             double likerank = 0;
             if (useranking)
@@ -807,6 +808,7 @@ public sealed class EvaluationSummary
                 r_r_opencount.Text = mw.GameSavesData.Statistics[(gint)"stat_open_times"].ToString();
                 r_r_bettercount.Text = mw.GameSavesData.Statistics[(gint)"stat_100_all"].ToString();
                 r_r_likecount.Text = liketext;
+                r_r_likecount_text.Text = likesuffix;
                 r_r_likecountrank.Text = likerank.ToString("p1");
 
                 r_viewbox.IsVisible = true;
