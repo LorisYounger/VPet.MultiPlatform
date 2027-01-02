@@ -58,7 +58,7 @@ public partial class MPFriends : Window, IMPFriend
         set => Position = new PixelPoint(Position.X, (int)Math.Round(value * Scaling));
     }
     public double ActualWidth => double.IsNaN(Width) ? Bounds.Width : Width;
-    public double ActualHeight => double.IsNaN(Height) ? Bounds.Height : Height;
+    public double ActualHeight => double.IsNaN(Height) ? (Bounds.Height > 0 ? Bounds.Height : MGrid.MinHeight) : Height;
 
     public Lobby lb;
     internal MainWindow mw;
@@ -91,9 +91,9 @@ public partial class MPFriends : Window, IMPFriend
             tbTalk.AddHandler(KeyDownEvent, tbTalk_KeyDown, RoutingStrategies.Tunnel);
 
             MGrid.Width = 500 * mw.Set.ZoomLevel;
-            //跨平台: 窗口尺寸也按倍率给 (WPF 那边靠 SizeToContent)
+            MGrid.MinHeight = 500 * mw.Set.ZoomLevel;
+            //跨平台: 窗口宽度按倍率给 (高度靠 SizeToContent, 与 MainWindow 一致)
             Width = 500 * mw.Set.ZoomLevel;
-            Height = 500 * mw.Set.ZoomLevel;
             double L = 0, T = 0;
             if (mw.Set.StartRecordLast)
             {

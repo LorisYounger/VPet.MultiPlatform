@@ -2,14 +2,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ll="using:VPet_Simulator.Core.MutiPlatform.Localization"
         xmlns:shell="using:VPet_Simulator.Core.MutiPlatform.Display.Shell" Background="Transparent"
-        TransparencyLevelHint="Transparent" WindowDecorations="None" SizeToContent="Manual"
-        Width="250" Height="250" xmlns:local="using:VPet_Simulator.MutiPlatform"
+        TransparencyLevelHint="Transparent" WindowDecorations="None" SizeToContent="WidthAndHeight"
+        Width="250" xmlns:local="using:VPet_Simulator.MutiPlatform"
         ShowInTaskbar="False" CanResize="False" Title="MWFriends" Topmost="True"
         Foreground="{StaticResource PrimaryText}"
         Closed="WindowX_Closed">
     <!--
     跨平台: 对应 Windows 版 MutiPlayer/MPFriends.xaml (pu:WindowX + WindowChrome + Caption 高 0), 与 MainWindow.axaml 同一套写法:
-    无边框、透明背景、置顶、不进任务栏. 尺寸由代码按缩放倍率设 (WPF 的 SizeToContent 那一行由此代替).
+    无边框、透明背景、置顶、不进任务栏; 宽度按缩放倍率设, 高度靠 SizeToContent 随内容自适应.
     -->
     <Grid x:Name="MGHost" x:FieldModifier="public">
         <Grid x:Name="HideForDesign" IsVisible="False">
@@ -37,7 +37,7 @@
                 </Grid>
             </Border>
         </Grid>
-        <Grid x:Name="MGrid" Width="250" x:FieldModifier="public">
+        <Grid x:Name="MGrid" Width="250" MinHeight="250" x:FieldModifier="public">
             <Label x:Name="LoadingText" HorizontalAlignment="Center" VerticalAlignment="Center"
                     Background="{DynamicResource DARKPrimaryLight}" Foreground="{DynamicResource DARKPrimaryText}"
                     Content="Loading" />

@@ -677,8 +677,8 @@ public partial class MainWindow
             var screen = Screens.Primary?.WorkingArea;
             if (screen != null)
                 Position = new Avalonia.PixelPoint(
-                    screen.Value.X + (screen.Value.Width - (int)(Width * RenderScaling)) / 2,
-                    screen.Value.Y + (screen.Value.Height - (int)(Height * RenderScaling)) / 2);
+                    screen.Value.X + (screen.Value.Width - (int)(ActualWidth * RenderScaling)) / 2,
+                    screen.Value.Y + (screen.Value.Height - (int)(ActualHeight * RenderScaling)) / 2);
         };
         m_menu.Items.Add(reset);
         var report = new NativeMenuItem("反馈中心".Translate());

@@ -1351,6 +1351,7 @@ public partial class MainWindow : Window
     private void ApplyWindowSettings()
     {
         MGrid.Width = BodySize * Set.ZoomLevel;
+        MGrid.MinHeight = BodySize * Set.ZoomLevel;
         Width = BodySize * Set.ZoomLevel;
         Topmost = Set.TopMost;
     }
@@ -1360,6 +1361,7 @@ public partial class MainWindow : Window
         Set.ZoomLevel = zl;
         //this.Height = 500 * zl;
         MGrid.Width = 500 * zl;
+        MGrid.MinHeight = BodySize * zl;
         //跨平台: 窗口宽度也要跟着 (高度靠 SizeToContent, 与 WPF 那边一致)
         Width = BodySize * zl;
         if (petHelper != null)
@@ -1416,7 +1418,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// 对应 WPF 的 ActualHeight
     /// </summary>
-    public double ActualHeight => double.IsNaN(Height) ? Bounds.Height : Height;
+    public double ActualHeight => double.IsNaN(Height) ? (Bounds.Height > 0 ? Bounds.Height : MGrid.MinHeight) : Height;
 
     //跨平台: 与 Windows 版相同的两个 Steam 回调; Style→Theme, ToolTip→ToolTip.SetTip, Focus→Activate
     private void SteamFriends_OnGameLobbyJoinRequested(Lobby lobby, SteamId id)

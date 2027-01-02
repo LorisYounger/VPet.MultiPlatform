@@ -18,7 +18,7 @@
     WPF 那边需要靠 WindowChrome 加强制 WS_EX_LAYERED 的 Win32 hook 才能做到, Avalonia 这里是声明式的.
     -->
     <Grid x:Name="MGHost" x:FieldModifier="public">
-        <Grid x:Name="MGrid" Width="250" x:FieldModifier="public">
+        <Grid x:Name="MGrid" Width="250" MinHeight="250" x:FieldModifier="public">
             <TextBlock x:Name="LoadingText" HorizontalAlignment="Center" VerticalAlignment="Center"
                     Background="{DynamicResource DARKPrimaryLight}" Foreground="{DynamicResource DARKPrimaryText}"
                     Padding="12,6" TextWrapping="Wrap" MaxWidth="230" Text="Loading" />
